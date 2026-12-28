@@ -115,6 +115,42 @@ export function TransferQueueBar({ onOpenCompleted, onStatus }: TransferQueueBar
               <Text numberOfLines={1} style={[styles.name, { color: c.foreground }]}>
                 {arrow} {job.fileName}
               </Text>
+              {job.routeBadge ? (
+                <View
+                  style={[
+                    styles.routeBadge,
+                    {
+                      backgroundColor:
+                        job.routeBadge === 'LAN'
+                          ? 'rgba(16,185,129,0.16)'
+                          : job.routeBadge === 'P2P Direct'
+                            ? 'rgba(37,99,235,0.16)'
+                            : 'rgba(245,158,11,0.16)',
+                      borderColor:
+                        job.routeBadge === 'LAN'
+                          ? '#10B981'
+                          : job.routeBadge === 'P2P Direct'
+                            ? '#3B82F6'
+                            : '#F59E0B',
+                    },
+                  ]}
+                >
+                  <Text
+                    style={{
+                      fontSize: 9.5,
+                      fontWeight: '800',
+                      color:
+                        job.routeBadge === 'LAN'
+                          ? '#10B981'
+                          : job.routeBadge === 'P2P Direct'
+                            ? '#60A5FA'
+                            : '#F59E0B',
+                    }}
+                  >
+                    {job.routeBadge}
+                  </Text>
+                </View>
+              ) : null}
               <Text style={[styles.pct, { color: statusColor }]}>
                 {job.status === 'completed'
                   ? isApk
@@ -303,6 +339,7 @@ const styles = StyleSheet.create({
   row: { gap: 5, paddingTop: 6, borderTopWidth: StyleSheet.hairlineWidth },
   topLine: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   name: { flex: 1, fontSize: 12.5, fontWeight: '600' },
+  routeBadge: { borderWidth: 1, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1.5 },
   pct: { fontSize: 12, fontWeight: '700' },
   track: { height: 5, borderRadius: 3, overflow: 'hidden' },
   fill: { height: 5, borderRadius: 3 },

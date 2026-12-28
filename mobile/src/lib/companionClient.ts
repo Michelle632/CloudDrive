@@ -57,6 +57,36 @@ export interface CompanionBackupsResponse {
   items: CompanionBackupItem[];
 }
 
+export interface CompanionP2PSessionSnapshot {
+  ok?: boolean;
+  sessionId: string;
+  state: string;
+  version: string;
+  protocolVersion: number;
+  route: string;
+  routeBadge: 'LAN' | 'P2P Direct' | 'Relay' | '';
+  room: {
+    roomId?: string;
+    pairingCode?: string;
+    inviteToken?: string;
+    inviteUrl?: string;
+    totalFiles?: number;
+    totalBytes?: number;
+    outputDir?: string;
+  };
+  progress: Record<string, unknown>;
+  filesCompleted: Array<{ file: string; verified: boolean; path?: string; size?: number }>;
+  error?: string;
+}
+
+export interface CompanionP2PStatus {
+  available: boolean;
+  appId: string;
+  idleRamMb: number | null;
+  activeSessionCount: number;
+  sessions: CompanionP2PSessionSnapshot[];
+}
+
 export interface CompanionSecurityStatus {
   canaryTripwireActive: boolean;
   rateLimitingActive: boolean;
@@ -460,6 +490,46 @@ export class CompanionApiClient {
 
   securityStatus(): Promise<CompanionSecurityStatus> {
     return this.requestJson('/api/v1/security/status');
+  }
+
+  p2pStatus(): Promise<CompanionP2PStatus> {
+    return this.requestJson('/api/v1/p2p/status');
+  }
+
+  p2pSend(opts: {
+    drive: string;
+    path: string;
+    config?: Record<string, unknown>;
+  }): Promise<CompanionP2PSessionSnapshot> {
+    return this.requestJson('/api/v1/p2p/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(opts),
+    });
+  }
+
+  p2pReceive(opts: {
+    drive: string;
+    subdir?: string;
+    code: string;
+    config?: Record<string, unknown>;
+  }): Promise<CompanionP2PSessionSnapshot> {
+    return this.requestJson('/api/v1/p2p/receive', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(opts),
+    });
+  }
+
+  p2pControl(
+    sessionId: string,
+    action: 'pause' | 'resume' | 'cancel'
+  ): Promise<{ ok: boolean; sessionId: string; action: string; state: string }> {
+    return this.requestJson('/api/v1/p2p/control', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sessionId, action }),
+    });
   }
 
   initUpload(
