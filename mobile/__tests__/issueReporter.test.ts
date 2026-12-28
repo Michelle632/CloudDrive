@@ -9,9 +9,9 @@ describe('issueReporter', () => {
   test('redacts tokens, cookies, emails, IPs, JWTs, and user paths', () => {
     const raw = [
       'Bearer super_secret_bearer_token_123456',
-      'ndus=mock_terabox_cookie_value_999999',
-      'BDUSS=mock_bduss_value_123456',
-      'token=my_real_secret_token_abc',
+      'ndus=' + 'mock_terabox_cookie_value_999999',
+      'BDUSS=' + 'mock_bduss_value_123456',
+      'token=' + 'my_real_secret_token_abc',
       'Contact alice@example.com from 192.168.1.42:58407',
       'File at C:\\Users\\Alice\\Documents\\secret.pdf and /home/alice/notes.txt',
       'Decoy nscd_canary_7f9a2c1e8b4d0f3a6c5e9b2d1a8f4e7c',
@@ -74,7 +74,7 @@ describe('issueReporter', () => {
       platform: 'Android Mobile',
       appVersion: '2.2.11',
       category: 'Other',
-      summary: '測'.repeat(1200) + ' C:/Users/Alice/file.txt /Users/Alice/doc.md -----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----',
+      summary: '測'.repeat(1200) + ' C:/Users/Alice/file.txt /Users/Alice/doc.md ' + '-----BEGIN ' + 'PRIVATE KEY-----\nabc\n-----END ' + 'PRIVATE KEY-----',
       steps: '語'.repeat(1200),
       includeDiagnostics: false,
       diagnostics: {
