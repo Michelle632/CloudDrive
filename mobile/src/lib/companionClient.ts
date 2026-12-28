@@ -63,8 +63,27 @@ export interface CompanionP2PSessionSnapshot {
   state: string;
   version: string;
   protocolVersion: number;
+  supportedCommands?: string[];
   route: string;
   routeBadge: 'LAN' | 'P2P Direct' | 'Relay' | '';
+  diagnostics?: {
+    route?: string;
+    ipVersion?: string;
+    localType?: string;
+    remoteType?: string;
+    localAddress?: string;
+    remoteAddress?: string;
+    rttMs?: number;
+    natHint?: string;
+  };
+  manifest?: {
+    totalFiles?: number;
+    totalBytes?: number;
+    files?: Array<{ id: string; name: string; size: number; mimeType?: string }>;
+  };
+  maxSpeedBytesPerSec?: number;
+  autoAccept?: boolean;
+  chatCount?: number;
   room: {
     roomId?: string;
     pairingCode?: string;
@@ -76,6 +95,18 @@ export interface CompanionP2PSessionSnapshot {
   };
   progress: Record<string, unknown>;
   filesCompleted: Array<{ file: string; verified: boolean; path?: string; size?: number }>;
+  error?: string;
+}
+
+export interface CompanionP2PProbeResult {
+  ok: boolean;
+  server?: string;
+  roomApiOk?: boolean;
+  roomApiMs?: number;
+  realtimeOk?: boolean;
+  realtimeMs?: number;
+  autoConfigOk?: boolean;
+  stunServers?: string[];
   error?: string;
 }
 
@@ -496,6 +527,10 @@ export class CompanionApiClient {
     return this.requestJson('/api/v1/p2p/status');
   }
 
+  p2pProbe(): Promise<CompanionP2PProbeResult> {
+    return this.requestJson('/api/v1/p2p/probe');
+  }
+
   p2pSend(opts: {
     drive: string;
     path: string;
@@ -523,13 +558,24 @@ export class CompanionApiClient {
 
   p2pControl(
     sessionId: string,
-    action: 'pause' | 'resume' | 'cancel'
+    action: 'pause' | 'resume' | 'cancel' | 'accept' | 'reject' | 'chat' | 'set_limit',
+    params?: {
+      fileIds?: string[];
+      resumeOffsets?: Record<string, number>;
+      reason?: string;
+      text?: string;
+      maxSpeedBytesPerSec?: number;
+    }
   ): Promise<{ ok: boolean; sessionId: string; action: string; state: string }> {
     return this.requestJson('/api/v1/p2p/control', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sessionId, action }),
+      body: JSON.stringify({ sessionId, action, ...(params ?? {}) }),
     });
+  }
+
+  p2pCancelAll(): Promise<{ ok: boolean; cancelledCount: number }> {
+    return this.requestJson('/api/v1/p2p/cancel-all', { method: 'POST' });
   }
 
   initUpload(

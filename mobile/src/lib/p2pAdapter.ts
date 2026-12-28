@@ -19,6 +19,7 @@ export interface NishDropIceServerConfig {
  * NEVER pass Supabase service_role or server admin secrets here.
  */
 export interface NishDropConfig {
+  sessionId?: string;
   server?: string;
   supabaseUrl?: string;
   supabaseAnonKey?: string;
@@ -26,6 +27,30 @@ export interface NishDropConfig {
   appId?: string;
   stunServers?: string[];
   iceServers?: NishDropIceServerConfig[];
+  /** Upload throughput cap in bytes/sec (0 = unlimited). */
+  maxSpeedBytesPerSec?: number;
+  /** Set false on receiver to selectively choose files via acceptFiles() / rejectTransfer(). */
+  autoAccept?: boolean;
+}
+
+export interface ManifestFileInfo {
+  id: string;
+  name: string;
+  size: number;
+  mimeType: string;
+  lastModified?: number;
+}
+
+export interface SessionSummary {
+  sessionId: string;
+  roomId: string;
+  kind: 'send' | 'receive' | 'request';
+  running: boolean;
+  paused: boolean;
+  bytesDone: number;
+  totalBytes: number;
+  speedBps: number;
+  startedAt: number;
 }
 
 export interface NishDropProgressData {
@@ -40,30 +65,67 @@ export interface NishDropProgressData {
 }
 
 export type NishDropEvent =
-  | { event: 'ready'; version: string; protocolVersion: number; commands: string[] }
+  | { event: 'ready'; version: string; protocolVersion: number; maxConcurrent?: number; commands: string[] }
   | { event: 'pong'; id?: string; version: string }
   | {
+      event: 'probe_result';
+      id?: string;
+      ok: boolean;
+      server: string;
+      roomApiOk: boolean;
+      roomApiMs?: number;
+      realtimeOk: boolean;
+      realtimeMs?: number;
+      autoConfigOk: boolean;
+      stunServers: string[];
+      error?: string;
+    }
+  | { event: 'session_started'; id?: string; sessionId: string; kind: 'send' | 'receive' | 'request' }
+  | { event: 'sessions'; id?: string; active: number; maxConcurrent: number; sessions: SessionSummary[] }
+  | { event: 'ack'; id?: string; cmd: string; sessionId?: string; ok: boolean }
+  | {
       event: 'room_ready';
+      sessionId?: string;
       roomId: string;
       pairingCode: string;
       inviteToken: string;
       inviteUrl: string;
       totalFiles?: number;
       totalBytes?: number;
+      outputDir?: string;
+      purpose?: string;
+      appId?: string;
     }
-  | { event: 'joined'; roomId: string; pairingCode: string; outputDir: string }
-  | { event: 'peer_hello'; name: string; verified: boolean }
-  | { event: 'route'; route: string }
-  | { event: 'reconnecting'; state: string }
-  | { event: 'recovered' }
-  | { event: 'progress'; data: NishDropProgressData }
-  | { event: 'paused'; paused: boolean }
-  | { event: 'chat'; sender: string; text: string }
-  | { event: 'file_complete'; file: string; verified: boolean; path?: string; size?: number }
-  | { event: 'complete' }
-  | { event: 'session_end'; id?: string; ok: boolean; error?: string }
-  | { event: 'error'; id?: string; error: string }
-  | { event: 'warning'; message: string }
+  | { event: 'joined'; sessionId?: string; roomId: string; pairingCode: string; outputDir: string; appId?: string }
+  | { event: 'manifest'; sessionId?: string; totalFiles: number; totalBytes: number; files: ManifestFileInfo[] }
+  | { event: 'peer_hello'; sessionId?: string; name: string; verified: boolean; appId?: string }
+  | { event: 'route'; id?: string; sessionId?: string; route: string; appId?: string }
+  | {
+      event: 'diagnostics';
+      id?: string;
+      sessionId?: string;
+      route: string;
+      ipVersion: 'v4' | 'v6' | 'unknown';
+      localType: string;
+      remoteType: string;
+      localAddress: string;
+      remoteAddress: string;
+      rttMs?: number;
+      natHint: string;
+      appId?: string;
+    }
+  | { event: 'peer_state'; sessionId?: string; state: string; appId?: string }
+  | { event: 'reconnecting'; sessionId?: string; state: string; appId?: string }
+  | { event: 'recovered'; sessionId?: string; appId?: string }
+  | { event: 'channels_ready'; sessionId?: string; appId?: string }
+  | { event: 'progress'; sessionId?: string; data: NishDropProgressData; appId?: string }
+  | { event: 'paused'; sessionId?: string; paused: boolean; appId?: string }
+  | { event: 'chat'; sessionId?: string; sender: string; text: string; appId?: string }
+  | { event: 'file_complete'; sessionId?: string; file: string; verified: boolean; path?: string; size?: number; appId?: string }
+  | { event: 'complete'; sessionId?: string; appId?: string }
+  | { event: 'session_end'; sessionId?: string; id?: string; ok: boolean; error?: string }
+  | { event: 'error'; sessionId?: string; id?: string; error: string }
+  | { event: 'warning'; sessionId?: string; message: string }
   | { event: 'bye'; id?: string };
 
 export interface P2PBridgeAdapter {
@@ -72,9 +134,14 @@ export interface P2PBridgeAdapter {
   sendFiles(files: string[]): Promise<void>;
   receiveFiles(codeOrUrl: string, outputDir: string): Promise<void>;
   requestFiles(outputDir: string): Promise<void>;
+  acceptFiles(fileIds?: string[], resumeOffsets?: Record<string, number>): Promise<void>;
+  rejectTransfer(reason?: string): Promise<void>;
+  sendChat(text: string): Promise<void>;
+  setMaxSpeed(bytesPerSec: number): Promise<void>;
   pause(): Promise<void>;
   resume(): Promise<void>;
   cancel(): Promise<void>;
+  probe?(override?: Partial<NishDropConfig>): Promise<Record<string, unknown>>;
   dispose(): void;
 }
 
@@ -139,6 +206,15 @@ export function stripForbiddenConfigKeys(config: NishDropConfig): NishDropConfig
       }))
       .filter((s) => s.urls.length > 0)
       .slice(0, 8);
+  }
+  if (typeof config.maxSpeedBytesPerSec === 'number' && Number.isFinite(config.maxSpeedBytesPerSec) && config.maxSpeedBytesPerSec >= 0) {
+    safe.maxSpeedBytesPerSec = Math.floor(config.maxSpeedBytesPerSec);
+  }
+  if (typeof config.autoAccept === 'boolean') {
+    safe.autoAccept = config.autoAccept;
+  }
+  if (typeof config.sessionId === 'string' && config.sessionId.trim()) {
+    safe.sessionId = config.sessionId.trim().slice(0, 64);
   }
   return safe;
 }
@@ -224,9 +300,14 @@ interface NativeNishDropBridge {
   sendFiles(filesJSON: string): Promise<boolean>;
   receiveFiles(codeOrUrl: string, outputDir: string): Promise<boolean>;
   requestFiles(outputDir: string): Promise<boolean>;
+  acceptFiles?(fileIdsJSON: string, resumeOffsetsJSON: string): Promise<boolean>;
+  rejectTransfer?(reason: string): Promise<boolean>;
+  sendChat?(text: string): Promise<boolean>;
+  setMaxSpeed?(bytesPerSec: number): Promise<boolean>;
   pause(): Promise<void>;
   resume(): Promise<void>;
   cancel(): Promise<void>;
+  probeJSON?(overrideConfigJSON: string): Promise<string>;
 }
 
 export function createNativeNishDropAdapter(): P2PBridgeAdapter {
@@ -290,6 +371,25 @@ export function createNativeNishDropAdapter(): P2PBridgeAdapter {
       if (!nativeMod) throw new Error('NishDrop native module unavailable.');
       await nativeMod.requestFiles(outputDir);
     },
+    async acceptFiles(fileIds?: string[], resumeOffsets?: Record<string, number>): Promise<void> {
+      if (!nativeMod?.acceptFiles) throw new Error('NishDrop native acceptFiles unavailable.');
+      await nativeMod.acceptFiles(JSON.stringify(fileIds ?? []), resumeOffsets ? JSON.stringify(resumeOffsets) : '');
+    },
+    async rejectTransfer(reason = 'declined'): Promise<void> {
+      if (!nativeMod?.rejectTransfer) throw new Error('NishDrop native rejectTransfer unavailable.');
+      await nativeMod.rejectTransfer(reason);
+    },
+    async sendChat(text: string): Promise<void> {
+      if (!nativeMod?.sendChat) throw new Error('NishDrop native sendChat unavailable.');
+      await nativeMod.sendChat(text);
+    },
+    async setMaxSpeed(bytesPerSec: number): Promise<void> {
+      if (!nativeMod?.setMaxSpeed) throw new Error('NishDrop native setMaxSpeed unavailable.');
+      if (typeof bytesPerSec !== 'number' || !Number.isFinite(bytesPerSec) || bytesPerSec < 0) {
+        throw new Error('maxSpeedBytesPerSec must be a finite non-negative number.');
+      }
+      await nativeMod.setMaxSpeed(Math.floor(bytesPerSec));
+    },
     async pause(): Promise<void> {
       await nativeMod?.pause();
     },
@@ -298,6 +398,13 @@ export function createNativeNishDropAdapter(): P2PBridgeAdapter {
     },
     async cancel(): Promise<void> {
       await nativeMod?.cancel();
+    },
+    async probe(override?: Partial<NishDropConfig>): Promise<Record<string, unknown>> {
+      if (!nativeMod?.probeJSON) {
+        throw new Error('NishDrop native probe unavailable.');
+      }
+      const raw = await nativeMod.probeJSON(JSON.stringify(stripForbiddenConfigKeys(override ?? {})));
+      return JSON.parse(raw) as Record<string, unknown>;
     },
     dispose(): void {
       subscription?.remove();

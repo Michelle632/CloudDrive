@@ -1546,6 +1546,21 @@ def make_companion_handler(state: CompanionState):
                 self._send_json(state.p2p_manager.status())
                 return
 
+            if path == "/api/v1/p2p/probe":
+                if not self._require_device():
+                    return
+                if state.p2p_manager is None or not state.p2p_manager.is_available():
+                    self._send_json({"ok": False, "error": "External nishdrop binary not installed on PC."}, 501)
+                    return
+                try:
+                    res = state.p2p_manager.probe()
+                    self._send_json(res, 200)
+                except ValueError as exc:
+                    self._send_json({"ok": False, "error": str(exc)}, 400)
+                except Exception as exc:
+                    self._send_json({"ok": False, "error": str(exc) or "Probe failed"}, 500)
+                return
+
             if path == "/api/v1/admin/security-events":
                 if not self._require_loopback_admin():
                     return
@@ -1865,10 +1880,22 @@ def make_companion_handler(state: CompanionState):
                 body = self._read_json()
                 if body is None:
                     return
-                sid = str(body.get("sessionId", "")).strip()
-                action = str(body.get("action", "")).strip().lower()
-                code_s, res_s = state.p2p_manager.control(sid, action)
+                raw_sid = body.get("sessionId")
+                raw_action = body.get("action")
+                if not isinstance(raw_sid, str) or not isinstance(raw_action, str):
+                    self._send_json({"error": "sessionId and action must be strings"}, 400)
+                    return
+                code_s, res_s = state.p2p_manager.control(raw_sid, raw_action, params=body)
                 self._send_json(res_s, code_s)
+                return
+
+            if path == "/api/v1/p2p/cancel-all":
+                if not self._require_device():
+                    return
+                if state.p2p_manager is None:
+                    self._send_json({"error": "P2P sidecar unavailable"}, 501)
+                    return
+                self._send_json(state.p2p_manager.cancel_all(), 200)
                 return
 
             if path == "/api/v1/files/delete":

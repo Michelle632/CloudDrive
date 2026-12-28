@@ -20,11 +20,15 @@ describe('NishDrop P2P adapter & 3-tier connection waterfall', () => {
       displayName: 'NABORAJ-Phone',
       stunServers: ['stun:stun.cloudflare.com:3478', 'http://bad'],
       iceServers: [{ urls: ['turn:turn.example.com:3478'], username: 'u', credential: 'p' }],
+      maxSpeedBytesPerSec: 10 * 1024 * 1024,
+      autoAccept: false,
       // @ts-expect-error testing runtime stripping of forbidden keys
       supabaseServiceRoleKey: 'MUST_NOT_PASS',
     });
     expect(clean.appId).toBe(DEFAULT_NISHDROP_APP_ID);
     expect(clean.stunServers).toEqual(['stun:stun.cloudflare.com:3478']);
+    expect(clean.maxSpeedBytesPerSec).toBe(10 * 1024 * 1024);
+    expect(clean.autoAccept).toBe(false);
     expect((clean as Record<string, unknown>).supabaseServiceRoleKey).toBeUndefined();
   });
 
@@ -103,15 +107,21 @@ describe('NishDrop P2P adapter & 3-tier connection waterfall', () => {
       fetchImpl: mockFetch,
     });
     await client.p2pStatus();
+    await client.p2pProbe();
     await client.p2pSend({ drive: 'pc_1', path: 'clip.mp4' });
     await client.p2pReceive({ drive: 'pc_1', subdir: 'MobileUploads', code: '1234 5678' });
-    await client.p2pControl('sess-1', 'pause');
+    await client.p2pControl('sess-1', 'set_limit', { maxSpeedBytesPerSec: 2097152 });
+    await client.p2pControl('sess-1', 'chat', { text: 'hello' });
+    await client.p2pCancelAll();
 
     expect(seen.map((u) => new URL(u).pathname)).toEqual([
       '/api/v1/p2p/status',
+      '/api/v1/p2p/probe',
       '/api/v1/p2p/send',
       '/api/v1/p2p/receive',
       '/api/v1/p2p/control',
+      '/api/v1/p2p/control',
+      '/api/v1/p2p/cancel-all',
     ]);
   });
 
