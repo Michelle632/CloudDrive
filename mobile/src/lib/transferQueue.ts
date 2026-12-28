@@ -30,6 +30,9 @@ export interface TransferJob {
   standaloneAccountId?: string;
   standaloneProviderId?: string;
   downloadUrl?: string;
+  // Optional transfer route badge ("LAN" | "P2P Direct" | "Relay")
+  routeBadge?: 'LAN' | 'P2P Direct' | 'Relay';
+  p2pSessionId?: string;
   // Local paths & resume handles
   localUri?: string;
   destUri?: string;

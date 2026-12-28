@@ -39,6 +39,14 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, urlparse, urlsplit
 
 try:
+    from nishdrop_adapter import NishDropManager
+except ImportError:
+    try:
+        from src.companion.nishdrop_adapter import NishDropManager
+    except ImportError:
+        NishDropManager = None  # type: ignore[assignment,misc]
+
+try:
     from cryptography.hazmat.primitives import hashes, serialization
     from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey, X25519PublicKey
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -532,6 +540,7 @@ class CompanionState:
         self._blocked_ips: Dict[str, float] = {}
         self._security_events: List[Dict[str, Any]] = []
         self._canary_hits: int = 0
+        self.p2p_manager = NishDropManager(default_display_name=self.pc_name) if NishDropManager is not None else None
 
     def _write_admin_token(self) -> None:
         tmp = f"{self.admin_token_file}.{uuid.uuid4().hex}.tmp"
@@ -1510,6 +1519,9 @@ def make_companion_handler(state: CompanionState):
 
             if path == "/api/v1/health":
                 eps = detect_lan_endpoints(state.bound_port, state.tunnel_url) if state.bound_port > 0 else []
+                caps = ["files", "delete", "move", "backups", "control", "lan-discovery", "canary-tripwire"]
+                if state.p2p_manager is not None and state.p2p_manager.is_available():
+                    caps.append("p2p-nishdrop")
                 self._send_json({
                     "ok": True,
                     "protocol": "v1",
@@ -1521,8 +1533,32 @@ def make_companion_handler(state: CompanionState):
                     "tunnelUrl": state.tunnel_url,
                     "canControlDrives": state.allow_drive_control,
                     "discoveryPort": DISCOVERY_PORT,
-                    "capabilities": ["files", "delete", "move", "backups", "control", "lan-discovery", "canary-tripwire"],
+                    "capabilities": caps,
                 })
+                return
+
+            if path == "/api/v1/p2p/status":
+                if not self._require_device():
+                    return
+                if state.p2p_manager is None:
+                    self._send_json({"available": False, "appId": "ns-clouddrive", "idleRamMb": 0, "activeSessionCount": 0, "sessions": []})
+                    return
+                self._send_json(state.p2p_manager.status())
+                return
+
+            if path == "/api/v1/p2p/probe":
+                if not self._require_device():
+                    return
+                if state.p2p_manager is None or not state.p2p_manager.is_available():
+                    self._send_json({"ok": False, "error": "External nishdrop binary not installed on PC."}, 501)
+                    return
+                try:
+                    res = state.p2p_manager.probe()
+                    self._send_json(res, 200)
+                except ValueError as exc:
+                    self._send_json({"ok": False, "error": str(exc)}, 400)
+                except Exception as exc:
+                    self._send_json({"ok": False, "error": str(exc) or "Probe failed"}, 500)
                 return
 
             if path == "/api/v1/admin/security-events":
@@ -1751,6 +1787,115 @@ def make_companion_handler(state: CompanionState):
                     self._send_json({"error": "Unknown device or invalid nonce"}, 404)
                     return
                 self._send_json({"ok": True, "proof": proof})
+                return
+
+            if path == "/api/v1/p2p/send":
+                if not self._require_device():
+                    return
+                if state.p2p_manager is None or not state.p2p_manager.is_available():
+                    self._send_json({"error": "External nishdrop binary not installed on PC."}, 501)
+                    return
+                body = self._read_json()
+                if body is None:
+                    return
+                raw_drive = body.get("drive")
+                raw_path = body.get("path")
+                if not isinstance(raw_drive, str) or not isinstance(raw_path, str):
+                    self._send_json({"error": "drive and path must be strings"}, 400)
+                    return
+                drive_id = raw_drive.strip()
+                rel = raw_path.strip()
+                if not rel or not is_safe_relative_path(rel, allow_empty=False):
+                    self._send_json({"error": "Invalid file path"}, 400)
+                    return
+                root = state.resolve_drive_root(drive_id)
+                if not root:
+                    self._send_json({"error": "Drive not found or not allowlisted"}, 404)
+                    return
+                target = resolve_contained_path(root, rel, full_access=state.is_full_access_drive(drive_id))
+                if not target or not os.path.isfile(target) or _is_sensitive_subpath(target):
+                    self._send_json({"error": "File not found"}, 404)
+                    return
+                try:
+                    snap = state.p2p_manager.start_send([target], config=body.get("config") if isinstance(body.get("config"), dict) else None)
+                    self._send_json({"ok": True, **snap})
+                except ValueError as exc:
+                    self._send_json({"error": str(exc)}, 400)
+                except Exception as exc:
+                    self._send_json({"error": str(exc) or "Failed to start P2P send"}, 500)
+                return
+
+            if path == "/api/v1/p2p/receive":
+                if not self._require_device():
+                    return
+                if state.p2p_manager is None or not state.p2p_manager.is_available():
+                    self._send_json({"error": "External nishdrop binary not installed on PC."}, 501)
+                    return
+                body = self._read_json()
+                if body is None:
+                    return
+                raw_drive = body.get("drive")
+                raw_subdir = body.get("subdir", "MobileUploads")
+                raw_code = body.get("code")
+                if not isinstance(raw_drive, str) or not isinstance(raw_code, str) or (raw_subdir is not None and not isinstance(raw_subdir, str)):
+                    self._send_json({"error": "drive, code, and subdir must be strings"}, 400)
+                    return
+                drive_id = raw_drive.strip()
+                subdir = (raw_subdir or "").strip()
+                code = raw_code.strip()
+                if not code:
+                    self._send_json({"error": "Pairing code or invite URL required"}, 400)
+                    return
+                if subdir and not is_safe_relative_path(subdir, allow_empty=True):
+                    self._send_json({"error": "Invalid destination folder"}, 400)
+                    return
+                root = state.resolve_drive_root(drive_id)
+                if not root:
+                    self._send_json({"error": "Drive not found or not allowlisted"}, 404)
+                    return
+                dest_dir = resolve_contained_path(root, subdir, full_access=state.is_full_access_drive(drive_id))
+                if not dest_dir or _is_sensitive_subpath(dest_dir):
+                    self._send_json({"error": "Destination folder not allowed"}, 400)
+                    return
+                try:
+                    os.makedirs(dest_dir, exist_ok=True)
+                except OSError as exc:
+                    self._send_json({"error": f"Could not create destination folder: {exc.strerror or 'I/O error'}"}, 500)
+                    return
+                try:
+                    snap = state.p2p_manager.start_receive(code, dest_dir, config=body.get("config") if isinstance(body.get("config"), dict) else None)
+                    self._send_json({"ok": True, **snap})
+                except ValueError as exc:
+                    self._send_json({"error": str(exc)}, 400)
+                except Exception as exc:
+                    self._send_json({"error": str(exc) or "Failed to start P2P receive"}, 500)
+                return
+
+            if path == "/api/v1/p2p/control":
+                if not self._require_device():
+                    return
+                if state.p2p_manager is None:
+                    self._send_json({"error": "P2P sidecar unavailable"}, 501)
+                    return
+                body = self._read_json()
+                if body is None:
+                    return
+                raw_sid = body.get("sessionId")
+                raw_action = body.get("action")
+                if not isinstance(raw_sid, str) or not isinstance(raw_action, str):
+                    self._send_json({"error": "sessionId and action must be strings"}, 400)
+                    return
+                code_s, res_s = state.p2p_manager.control(raw_sid, raw_action, params=body)
+                self._send_json(res_s, code_s)
+                return
+
+            if path == "/api/v1/p2p/cancel-all":
+                if not self._require_device():
+                    return
+                if state.p2p_manager is None:
+                    self._send_json({"error": "P2P sidecar unavailable"}, 501)
+                    return
+                self._send_json(state.p2p_manager.cancel_all(), 200)
                 return
 
             if path == "/api/v1/files/delete":
@@ -2299,6 +2444,8 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
         pass
     finally:
+        if getattr(st, "p2p_manager", None) is not None:
+            st.p2p_manager.shutdown_all()
         if beacon_stop is not None:
             beacon_stop.set()
         srv.server_close()
