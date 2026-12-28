@@ -4546,7 +4546,7 @@ $h4 = New-HelpSectionCard 'Lightweight Performance & Resource Footprint' "NS Clo
 $helpPerfCard = $h4.Card; $helpPerfTitle = $h4.Title; $helpPerfText = $h4.Text
 $helpContent.Children.Add($helpPerfCard) | Out-Null
 
-$script:CurrentAboutVersion = try { Get-NSCloudDriveCurrentVersion } catch { '2.2.11' }
+$script:CurrentAboutVersion = try { Get-NSCloudDriveCurrentVersion } catch { '2.2.12' }
 $hAbout = New-HelpSectionCard 'About NS Cloud Drive' "NS Cloud Drive v$($script:CurrentAboutVersion)`nDeveloped by NABORAJ SARKAR`nCopyright $([char]0x00A9) 2026 NABORAJ SARKAR.`nLicense: GNU General Public License v3.0 (GPL-3.0)`n`nCommunity Discussions: https://github.com/naborajs/CloudDrive/discussions/1`nDeveloper Contact: nishant.ns.business@gmail.com`n`nA lightweight virtual filesystem mounting Google Drive, TeraBox, Linux VPS (SSH/SFTP), Proton Drive, MEGA, and S3-compatible storage as native local drives with verified SSD staging, jitter-free transfer telemetry, adaptive bandwidth throttling, and SHA-256 verified updates."
 $helpAboutCard = $hAbout.Card; $helpAboutTitle = $hAbout.Title; $helpAboutText = $hAbout.Text
 $helpActionRow = [System.Windows.Controls.StackPanel]::new()
@@ -6264,7 +6264,7 @@ function Show-ReportProblemModal([System.Windows.Window]$Owner = $null) {
             $errLbl.Text = 'Please describe what happened before opening GitHub.'
             return
         }
-        $ver = try { Get-NSCloudDriveCurrentVersion } catch { '2.2.11' }
+        $ver = try { Get-NSCloudDriveCurrentVersion } catch { '2.2.12' }
         $plat = if ([System.Environment]::OSVersion.Platform -eq [System.PlatformID]::Unix) { 'Linux Desktop' } else { 'Windows Desktop' }
         $winfspOk = $false
         try { $winfspOk = [bool](Test-WinFspInstalled) } catch { }

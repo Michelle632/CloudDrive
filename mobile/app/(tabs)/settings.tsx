@@ -29,7 +29,7 @@ import {
   buildGitHubIssueUrl,
 } from '../../src/lib/issueReporter';
 
-const APP_VERSION = Constants.expoConfig?.version ?? '2.2.11';
+const APP_VERSION = Constants.expoConfig?.version ?? '2.2.12';
 
 function formatBytes(v: number): string {
   if (!Number.isFinite(v) || v <= 0) return '0 B';
