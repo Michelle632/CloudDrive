@@ -113,7 +113,7 @@ const withNsCloudNative = (config) => {
       );
       g = g.replace(
         /(release\s*\{[\s\S]*?)signingConfig\s+signingConfigs\.debug/,
-        `$1signingConfig (System.getenv("NSCD_KEYSTORE_PATH") != null && new File(System.getenv("NSCD_KEYSTORE_PATH")).exists()) ? signingConfigs.nscdRelease : signingConfigs.debug`
+        `$1def _nscdKs = System.getenv("NSCD_KEYSTORE_PATH")\n            signingConfig = (_nscdKs != null && new File(_nscdKs).exists()) ? signingConfigs.nscdRelease : signingConfigs.debug`
       );
     }
     if (!g.includes("enableShrinkResourcesInReleaseBuilds") || g.includes("findProperty('android.enableShrinkResourcesInReleaseBuilds') ?: 'false'")) {

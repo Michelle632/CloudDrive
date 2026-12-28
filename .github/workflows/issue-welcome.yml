@@ -19,14 +19,14 @@ jobs:
       - name: Post Welcome Comment
         uses: actions/first-interaction@v3
         with:
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
-          issue-message: |
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          issue_message: |
             Welcome to **NS Cloud Drive**! Thank you for opening your first issue.
 
             - If this is a **security vulnerability**, please close this and report it privately via [Security Advisories](https://github.com/naborajs/CloudDrive/security/advisories/new) (`SECURITY.md`).
             - Please double-check that no tokens, cookies, passwords, or private paths are attached.
             - For general Q&A, feel free to join [GitHub Discussions](https://github.com/naborajs/CloudDrive/discussions/1).
-          pr-message: |
+          pr_message: |
             Thank you for your first pull request to **NS Cloud Drive**!
 
             Quick reminders before merge:
