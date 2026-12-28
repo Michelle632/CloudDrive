@@ -1,0 +1,16 @@
+name: "Security Vulnerability (Do Not Post Publicly)"
+description: "Redirect to private GitHub Security Advisories."
+title: "[SECURITY] "
+labels: ["security"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## Stop — Do NOT submit security vulnerabilities as a public issue!
+
+        Please report security issues **privately** using one of these channels:
+
+        1. **[GitHub Private Security Advisory](https://github.com/naborajs/CloudDrive/security/advisories/new)** (preferred)
+        2. **Email:** `nishant.ns.business@gmail.com` with subject `[SECURITY] NS Cloud Drive - <short title>`
+
+        Full policy and response timelines are in [SECURITY.md](https://github.com/naborajs/CloudDrive/blob/main/SECURITY.md).

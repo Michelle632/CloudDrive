@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: "Security Vulnerability (Private Report Only)"
+    url: "https://github.com/naborajs/CloudDrive/security/advisories/new"
+    about: "Do NOT open a public issue for security bugs. Report privately here or see SECURITY.md."
+  - name: "Community Discussions & Q&A"
+    url: "https://github.com/naborajs/CloudDrive/discussions/1"
+    about: "Ask setup questions, share tips, or discuss ideas with the community."
+  - name: "Support Guide"
+    url: "https://github.com/naborajs/CloudDrive/blob/main/SUPPORT.md"
+    about: "Troubleshooting checklist and platform-specific guidance."

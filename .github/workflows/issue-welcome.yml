@@ -1,0 +1,35 @@
+name: First-Time Contributor Welcome
+
+on:
+  issues:
+    types: [opened]
+  pull_request_target:
+    types: [opened]
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  welcome:
+    name: Greet First-Time Contributor
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Post Welcome Comment
+        uses: actions/first-interaction@v1
+        with:
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+          issue-message: |
+            Welcome to **NS Cloud Drive**! Thank you for opening your first issue.
+
+            - If this is a **security vulnerability**, please close this and report it privately via [Security Advisories](https://github.com/naborajs/CloudDrive/security/advisories/new) (`SECURITY.md`).
+            - Please double-check that no tokens, cookies, passwords, or private paths are attached.
+            - For general Q&A, feel free to join [GitHub Discussions](https://github.com/naborajs/CloudDrive/discussions/1).
+          pr-message: |
+            Thank you for your first pull request to **NS Cloud Drive**!
+
+            Quick reminders before merge:
+            - Make sure your changes follow [CONTRIBUTING.md](https://github.com/naborajs/CloudDrive/blob/main/CONTRIBUTING.md) (`Set-StrictMode -Version Latest`, zero non-ASCII bytes in `src/NSCloudDrive.ps1`, zero secrets).
+            - Automated CI and **CodeRabbit** review will run shortly.
+            - Contributions are licensed under **GNU GPL-3.0**.

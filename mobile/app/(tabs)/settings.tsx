@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Linking, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
 import { LiquidGlassSurface } from '../../src/components/LiquidGlassSurface';
@@ -23,6 +23,11 @@ import { playSfx } from '../../src/lib/sfx';
 import { ClientSecurityReport, inspectClientSecurity } from '../../src/lib/securityHardening';
 import { CompanionApiClient, CompanionSecurityStatus } from '../../src/lib/companionClient';
 import { getDeviceToken } from '../../src/lib/secureTokens';
+import {
+  BUG_REPORT_CATEGORIES,
+  BugReportCategory,
+  buildGitHubIssueUrl,
+} from '../../src/lib/issueReporter';
 
 const APP_VERSION = Constants.expoConfig?.version ?? '2.2.11';
 
@@ -68,6 +73,12 @@ export default function SettingsScreen() {
   const [nameDraft, setNameDraft] = useState(userName);
   const [nameSavedMsg, setNameSavedMsg] = useState('');
   const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportCategory, setReportCategory] = useState<BugReportCategory>(BUG_REPORT_CATEGORIES[0]);
+  const [reportSummary, setReportSummary] = useState('');
+  const [reportSteps, setReportSteps] = useState('');
+  const [reportIncludeDiag, setReportIncludeDiag] = useState(true);
+  const [reportErr, setReportErr] = useState('');
   const [updateMsg, setUpdateMsg] = useState(`v${APP_VERSION}`);
   const [pendingUpdate, setPendingUpdate] = useState<UpdateCheckResult | null>(null);
   const [downloadingUpdate, setDownloadingUpdate] = useState(false);
@@ -589,14 +600,149 @@ export default function SettingsScreen() {
             <Text style={{ color: c.mutedForeground }}>View ›</Text>
           </Pressable>
           <Pressable
-            onPress={() => Linking.openURL('https://github.com/naborajs/CloudDrive/issues').catch(() => {})}
+            onPress={() => {
+              playSfx('tap');
+              setReportErr('');
+              setReportOpen(true);
+            }}
             style={[styles.row, styles.sep, { borderTopColor: c.border }]}
           >
-            <Text style={[styles.rowTitle, { color: c.foreground }]}>Report Bug / Feature Request</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.rowTitle, { color: c.foreground }]}>Report a Problem</Text>
+              <Text style={[styles.sub, { color: c.mutedForeground }]}>Opens a pre-filled, redacted GitHub issue</Text>
+            </View>
             <Text style={{ color: c.mutedForeground }}>Open ›</Text>
           </Pressable>
         </View>
       </ScrollView>
+
+      {/* Report a Problem Modal */}
+      <Modal visible={reportOpen} transparent animationType="fade" onRequestClose={() => setReportOpen(false)}>
+        <View style={styles.modalBackdrop}>
+          <LiquidGlassSurface theme={theme} borderRadius={24} contentStyle={styles.dropdownSheet}>
+            <ScrollView style={{ maxHeight: 460 }} showsVerticalScrollIndicator={false}>
+              <Text style={[styles.modalTitle, { color: c.foreground }]}>Report a Problem</Text>
+              <Text style={[styles.sub, { color: c.mutedForeground, marginBottom: 8 }]}>
+                Opens a pre-filled GitHub issue. Tokens, cookies, emails, IPs, and paths are redacted before leaving your device.
+              </Text>
+              <Text style={[styles.reportLabel, { color: c.mutedForeground }]}>Category</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingVertical: 4 }}>
+                {BUG_REPORT_CATEGORIES.map((cat) => {
+                  const selected = reportCategory === cat;
+                  return (
+                    <Pressable
+                      key={cat}
+                      onPress={() => {
+                        playSfx('tap');
+                        setReportCategory(cat);
+                      }}
+                      style={[
+                        styles.catChip,
+                        {
+                          backgroundColor: selected ? c.primary : c.secondary,
+                          borderColor: selected ? 'transparent' : c.border,
+                        },
+                      ]}
+                    >
+                      <Text style={{ color: selected ? c.primaryForeground : c.foreground, fontSize: 11.5, fontWeight: '600' }}>
+                        {cat}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+              <Text style={[styles.reportLabel, { color: c.mutedForeground }]}>What happened?</Text>
+              <TextInput
+                value={reportSummary}
+                onChangeText={(t) => {
+                  setReportSummary(t);
+                  if (reportErr) setReportErr('');
+                }}
+                placeholder="Describe the bug and what you expected..."
+                placeholderTextColor={c.mutedForeground}
+                multiline
+                style={[styles.reportInput, { color: c.foreground, borderColor: c.border, backgroundColor: c.muted, minHeight: 74 }]}
+              />
+              <Text style={[styles.reportLabel, { color: c.mutedForeground }]}>Steps to reproduce (optional)</Text>
+              <TextInput
+                value={reportSteps}
+                onChangeText={setReportSteps}
+                placeholder={'1. Open...\n2. Tap...'}
+                placeholderTextColor={c.mutedForeground}
+                multiline
+                style={[styles.reportInput, { color: c.foreground, borderColor: c.border, backgroundColor: c.muted, minHeight: 60 }]}
+              />
+              <View style={[styles.row, { marginTop: 6 }]}>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.rowTitle, { color: c.foreground, fontSize: 13.5 }]}>Include redacted diagnostics</Text>
+                  <Text style={[styles.sub, { color: c.mutedForeground }]}>Version, OS, theme &amp; drive counts only</Text>
+                </View>
+                <Switch
+                  value={reportIncludeDiag}
+                  onValueChange={(v) => {
+                    playSfx('tap');
+                    setReportIncludeDiag(v);
+                  }}
+                  trackColor={{ false: c.muted, true: c.primary }}
+                />
+              </View>
+              {reportErr ? <Text style={{ color: '#EF4444', fontSize: 12, marginTop: 4 }}>{reportErr}</Text> : null}
+              <Pressable
+                onPress={async () => {
+                  if (!reportSummary.trim()) {
+                    setReportErr('Please describe what happened before submitting.');
+                    return;
+                  }
+                  const onlineCount = pairedDevices.filter((d) => deviceOnlineMap[d.id] === true).length;
+                  const url = buildGitHubIssueUrl({
+                    platform: Platform.OS === 'web' ? 'Mobile Web / PWA' : 'Android Mobile',
+                    appVersion: APP_VERSION,
+                    category: reportCategory,
+                    summary: reportSummary,
+                    steps: reportSteps,
+                    includeDiagnostics: reportIncludeDiag,
+                    diagnostics: {
+                      appVersion: APP_VERSION,
+                      osName: Platform.OS,
+                      osVersion: String(Platform.Version ?? 'unknown'),
+                      themeFamily: familyId,
+                      themeMode: mode,
+                      pairedPcCount: pairedDevices.length,
+                      onlinePcCount: onlineCount,
+                      remoteDriveCount: remoteDrives.length,
+                      syncedCloudCount: syncedAccounts.length,
+                      telemetryEnabled,
+                      notificationsEnabled,
+                      batteryExempt,
+                      securityChecksOk: secReport ? secReport.overallOk : null,
+                      pcCanaryActive: Boolean(pcSec?.canaryTripwireActive),
+                    },
+                  });
+                  try {
+                    await Linking.openURL(url);
+                    playSfx('success');
+                    setReportSummary('');
+                    setReportSteps('');
+                    setReportErr('');
+                    setReportOpen(false);
+                  } catch {
+                    setReportErr('Could not open browser. Visit github.com/naborajs/CloudDrive/issues to submit manually.');
+                  }
+                }}
+                style={[styles.closeBtn, { backgroundColor: c.primary, borderRadius: 12 }]}
+              >
+                <Text style={{ color: c.primaryForeground, fontWeight: '700' }}>Open Pre-Filled GitHub Issue</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => setReportOpen(false)}
+                style={[styles.closeBtn, { backgroundColor: c.secondary, borderRadius: 12, marginTop: 6 }]}
+              >
+                <Text style={{ color: c.foreground, fontWeight: '600' }}>Cancel</Text>
+              </Pressable>
+            </ScrollView>
+          </LiquidGlassSurface>
+        </View>
+      </Modal>
 
       {/* Privacy Policy Modal */}
       <Modal visible={privacyOpen} transparent animationType="fade" onRequestClose={() => setPrivacyOpen(false)}>
@@ -648,4 +794,7 @@ const styles = StyleSheet.create({
   modalTitle: { fontSize: 17, fontWeight: '700', marginBottom: 4 },
   dropdownOption: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 12, borderRadius: 10 },
   closeBtn: { minHeight: 42, alignItems: 'center', justifyContent: 'center', marginTop: 10 },
+  reportLabel: { fontSize: 11.5, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 8, marginBottom: 4 },
+  reportInput: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, fontSize: 14, textAlignVertical: 'top' },
+  catChip: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6 },
 });

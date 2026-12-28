@@ -41,3 +41,4 @@ mobile/*.keystore
 mobile/*.p8
 mobile/*.p12
 mobile/*.mobileprovision
+*.aar

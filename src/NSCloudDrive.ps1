@@ -190,6 +190,7 @@ function Invoke-MemoryTrim {
 . (Join-Path $PSScriptRoot 'themes\ThemeRegistry.ps1')
 . (Join-Path $PSScriptRoot 'services\SettingsManager.ps1')
 . (Join-Path $PSScriptRoot 'services\UpdateCheckerService.ps1')
+. (Join-Path $PSScriptRoot 'services\IssueReporterService.ps1')
 . (Join-Path $PSScriptRoot 'services\CompanionPairingService.ps1')
 . (Join-Path $PSScriptRoot 'services\VirtualDriveManager.ps1')
 . (Join-Path $PSScriptRoot 'services\CloudTransferManager.ps1')
@@ -4545,7 +4546,8 @@ $h4 = New-HelpSectionCard 'Lightweight Performance & Resource Footprint' "NS Clo
 $helpPerfCard = $h4.Card; $helpPerfTitle = $h4.Title; $helpPerfText = $h4.Text
 $helpContent.Children.Add($helpPerfCard) | Out-Null
 
-$hAbout = New-HelpSectionCard 'About NS Cloud Drive' "NS Cloud Drive v2.1.3`nDeveloped by NABORAJ SARKAR`nCopyright $([char]0x00A9) 2026 NABORAJ SARKAR.`nLicense: GNU General Public License v3.0 (GPL-3.0)`n`nCommunity Discussions: https://github.com/naborajs/CloudDrive/discussions/1`nDeveloper Contact: nishant.ns.business@gmail.com`n`nA lightweight virtual filesystem mounting Google Drive, TeraBox, Linux VPS (SSH/SFTP), Proton Drive, MEGA, and S3-compatible storage as native local drives with verified SSD staging, jitter-free transfer telemetry, adaptive bandwidth throttling, and SHA-256 verified updates."
+$script:CurrentAboutVersion = try { Get-NSCloudDriveCurrentVersion } catch { '2.2.11' }
+$hAbout = New-HelpSectionCard 'About NS Cloud Drive' "NS Cloud Drive v$($script:CurrentAboutVersion)`nDeveloped by NABORAJ SARKAR`nCopyright $([char]0x00A9) 2026 NABORAJ SARKAR.`nLicense: GNU General Public License v3.0 (GPL-3.0)`n`nCommunity Discussions: https://github.com/naborajs/CloudDrive/discussions/1`nDeveloper Contact: nishant.ns.business@gmail.com`n`nA lightweight virtual filesystem mounting Google Drive, TeraBox, Linux VPS (SSH/SFTP), Proton Drive, MEGA, and S3-compatible storage as native local drives with verified SSD staging, jitter-free transfer telemetry, adaptive bandwidth throttling, and SHA-256 verified updates."
 $helpAboutCard = $hAbout.Card; $helpAboutTitle = $hAbout.Title; $helpAboutText = $hAbout.Text
 $helpActionRow = [System.Windows.Controls.StackPanel]::new()
 $helpActionRow.Orientation = 'Horizontal'
@@ -4570,12 +4572,25 @@ $helpCheckUpdateBtn.BorderBrush = [System.Windows.Media.BrushConverter]::new().C
 $helpCheckUpdateBtn.BorderThickness = [System.Windows.Thickness]::new(1)
 $helpCheckUpdateBtn.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString($script:Palette.TextPrimary)
 $helpCheckUpdateBtn.Cursor = [System.Windows.Input.Cursors]::Hand
+$helpCheckUpdateBtn.Margin = [System.Windows.Thickness]::new(0, 0, 8, 0)
 $helpCheckUpdateBtn.Add_Click({
     Show-DisksView
     Start-BackgroundUpdateCheck -Force
 })
+$helpReportProblemBtn = [System.Windows.Controls.Button]::new()
+$helpReportProblemBtn.Content = 'Report a Problem'
+$helpReportProblemBtn.Padding = [System.Windows.Thickness]::new(12, 6, 12, 6)
+$helpReportProblemBtn.Background = [System.Windows.Media.BrushConverter]::new().ConvertFromString($script:Palette.ButtonBg)
+$helpReportProblemBtn.BorderBrush = [System.Windows.Media.BrushConverter]::new().ConvertFromString($script:Palette.ButtonBorder)
+$helpReportProblemBtn.BorderThickness = [System.Windows.Thickness]::new(1)
+$helpReportProblemBtn.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString($script:Palette.TextPrimary)
+$helpReportProblemBtn.Cursor = [System.Windows.Input.Cursors]::Hand
+$helpReportProblemBtn.Add_Click({
+    Show-ReportProblemModal -Owner $window
+})
 $helpActionRow.Children.Add($helpStarBtn) | Out-Null
 $helpActionRow.Children.Add($helpCheckUpdateBtn) | Out-Null
+$helpActionRow.Children.Add($helpReportProblemBtn) | Out-Null
 if ($helpAboutCard.Child -is [System.Windows.Controls.StackPanel]) {
     $helpAboutCard.Child.Children.Add($helpActionRow) | Out-Null
 }
@@ -6131,6 +6146,192 @@ function Show-LogsView {
 # ==============================================================================
 # SAFE SYSTEM DIAGNOSTICS MODAL
 # ==============================================================================
+function Show-ReportProblemModal([System.Windows.Window]$Owner = $null) {
+    $p = Get-MainThemePalette $script:Settings.Theme
+    $bc = [System.Windows.Media.BrushConverter]::new()
+    $win = [System.Windows.Window]::new()
+    $win.Title = 'NS Cloud Drive - Report a Problem'
+    $win.Width = 560
+    $win.Height = 560
+    $win.MinWidth = 460
+    $win.MinHeight = 460
+    $win.WindowStartupLocation = 'CenterOwner'
+    if ($Owner) { $win.Owner = $Owner }
+    $win.Background = $bc.ConvertFromString($p.WindowBg)
+    $win.FontFamily = 'Segoe UI'
+
+    $dock = [System.Windows.Controls.DockPanel]::new()
+    $dock.Margin = [System.Windows.Thickness]::new(20)
+    $win.Content = $dock
+
+    $bBar = [System.Windows.Controls.StackPanel]::new()
+    $bBar.Orientation = 'Horizontal'
+    $bBar.HorizontalAlignment = 'Right'
+    $bBar.Margin = [System.Windows.Thickness]::new(0, 14, 0, 0)
+    [System.Windows.Controls.DockPanel]::SetDock($bBar, 'Bottom')
+    $dock.Children.Add($bBar) | Out-Null
+
+    $cancelBtn = [System.Windows.Controls.Button]::new()
+    $cancelBtn.Content = 'Cancel'
+    $cancelBtn.Padding = [System.Windows.Thickness]::new(16, 6, 16, 6)
+    $cancelBtn.Margin = [System.Windows.Thickness]::new(0, 0, 8, 0)
+    $cancelBtn.Background = $bc.ConvertFromString($p.ButtonBg)
+    $cancelBtn.BorderBrush = $bc.ConvertFromString($p.ButtonBorder)
+    $cancelBtn.Foreground = $bc.ConvertFromString($p.TextPrimary)
+    $cancelBtn.Cursor = [System.Windows.Input.Cursors]::Hand
+    $cancelBtn.Add_Click({ $win.Close() })
+
+    $openBtn = [System.Windows.Controls.Button]::new()
+    $openBtn.Content = 'Open Pre-Filled GitHub Issue'
+    $openBtn.Padding = [System.Windows.Thickness]::new(16, 6, 16, 6)
+    $openBtn.Background = $bc.ConvertFromString('#2563EB')
+    $openBtn.BorderBrush = $bc.ConvertFromString('#2563EB')
+    $openBtn.Foreground = $bc.ConvertFromString('#FFFFFF')
+    $openBtn.FontWeight = 'SemiBold'
+    $openBtn.Cursor = [System.Windows.Input.Cursors]::Hand
+
+    $bBar.Children.Add($cancelBtn) | Out-Null
+    $bBar.Children.Add($openBtn) | Out-Null
+
+    $formScroll = [System.Windows.Controls.ScrollViewer]::new()
+    $formScroll.VerticalScrollBarVisibility = 'Auto'
+    $formScroll.HorizontalScrollBarVisibility = 'Disabled'
+    $dock.Children.Add($formScroll) | Out-Null
+
+    $form = [System.Windows.Controls.StackPanel]::new()
+    $formScroll.Content = $form
+
+    $hdr = New-Label 'Report a Problem' 18 $p.TextPrimary $true
+    $sub = New-Label 'Opens a pre-filled GitHub issue. Tokens, cookies, emails, IPs, and private paths are stripped automatically.' 11 $p.TextSecondary
+    $sub.Margin = [System.Windows.Thickness]::new(0, 2, 0, 12)
+    $form.Children.Add($hdr) | Out-Null
+    $form.Children.Add($sub) | Out-Null
+
+    $catLbl = New-Label 'Component / Area' 11 $p.TextSecondary $true
+    $form.Children.Add($catLbl) | Out-Null
+    $catCombo = [System.Windows.Controls.ComboBox]::new()
+    $catCombo.Margin = [System.Windows.Thickness]::new(0, 4, 0, 10)
+    $catCombo.Padding = [System.Windows.Thickness]::new(6, 4, 6, 4)
+    foreach ($cat in (Get-BugReportCategories)) {
+        $null = $catCombo.Items.Add($cat)
+    }
+    $catCombo.SelectedIndex = 0
+    $form.Children.Add($catCombo) | Out-Null
+
+    $sumLbl = New-Label 'What happened?' 11 $p.TextSecondary $true
+    $form.Children.Add($sumLbl) | Out-Null
+    $sumBox = [System.Windows.Controls.TextBox]::new()
+    $sumBox.Margin = [System.Windows.Thickness]::new(0, 4, 0, 10)
+    $sumBox.Height = 96
+    $sumBox.TextWrapping = 'Wrap'
+    $sumBox.AcceptsReturn = $true
+    $sumBox.VerticalScrollBarVisibility = 'Auto'
+    $sumBox.Padding = [System.Windows.Thickness]::new(8)
+    $sumBox.Background = $bc.ConvertFromString($p.CardBg)
+    $sumBox.BorderBrush = $bc.ConvertFromString($p.CardBorder)
+    $sumBox.Foreground = $bc.ConvertFromString($p.TextPrimary)
+    $form.Children.Add($sumBox) | Out-Null
+
+    $stepsLbl = New-Label 'Steps to reproduce (optional)' 11 $p.TextSecondary $true
+    $form.Children.Add($stepsLbl) | Out-Null
+    $stepsBox = [System.Windows.Controls.TextBox]::new()
+    $stepsBox.Margin = [System.Windows.Thickness]::new(0, 4, 0, 10)
+    $stepsBox.Height = 80
+    $stepsBox.TextWrapping = 'Wrap'
+    $stepsBox.AcceptsReturn = $true
+    $stepsBox.VerticalScrollBarVisibility = 'Auto'
+    $stepsBox.Padding = [System.Windows.Thickness]::new(8)
+    $stepsBox.Background = $bc.ConvertFromString($p.CardBg)
+    $stepsBox.BorderBrush = $bc.ConvertFromString($p.CardBorder)
+    $stepsBox.Foreground = $bc.ConvertFromString($p.TextPrimary)
+    $form.Children.Add($stepsBox) | Out-Null
+
+    $diagChk = [System.Windows.Controls.CheckBox]::new()
+    $diagChk.Content = 'Include redacted diagnostics (version, OS, theme, WinFsp/rclone status, drive counts)'
+    $diagChk.IsChecked = $true
+    $diagChk.Foreground = $bc.ConvertFromString($p.TextPrimary)
+    $diagChk.FontSize = 11.5
+    $diagChk.Margin = [System.Windows.Thickness]::new(0, 4, 0, 0)
+    $form.Children.Add($diagChk) | Out-Null
+
+    $errLbl = New-Label '' 11 '#F87171' $true
+    $errLbl.Margin = [System.Windows.Thickness]::new(0, 8, 0, 0)
+    $form.Children.Add($errLbl) | Out-Null
+
+    $openBtn.Add_Click({
+        $summaryVal = [string]$sumBox.Text
+        if ([string]::IsNullOrWhiteSpace($summaryVal)) {
+            $errLbl.Text = 'Please describe what happened before opening GitHub.'
+            return
+        }
+        $ver = try { Get-NSCloudDriveCurrentVersion } catch { '2.2.11' }
+        $plat = if ([System.Environment]::OSVersion.Platform -eq [System.PlatformID]::Unix) { 'Linux Desktop' } else { 'Windows Desktop' }
+        $winfspOk = $false
+        try { $winfspOk = [bool](Test-WinFspInstalled) } catch { }
+        $rcloneOk = $false
+        try {
+            $rp = Find-RcloneBinary
+            $rcloneOk = ($null -ne $rp -and $rp -ne '' -and (Test-Path -LiteralPath $rp -PathType Leaf))
+        } catch { }
+        $compOn = if ($script:Settings.Contains('CompanionEnabled')) { [bool]$script:Settings.CompanionEnabled } else { $true }
+        $acctList = @()
+        try {
+            if (Get-Command 'Get-CachedCloudAccounts' -ErrorAction SilentlyContinue) {
+                $acctList = @(Get-CachedCloudAccounts)
+            } elseif (Get-Command 'Get-CloudAccounts' -ErrorAction SilentlyContinue) {
+                $acctList = @(Get-CloudAccounts)
+            }
+        } catch { }
+        $mountedCount = 0
+        foreach ($acct in $acctList) {
+            if ($null -eq $acct) { continue }
+            $dl = ''
+            if ($acct -is [System.Collections.IDictionary] -and $acct.Contains('DriveLetter')) {
+                $dl = [string]$acct['DriveLetter']
+            } elseif ($null -ne $acct.PSObject.Properties['DriveLetter']) {
+                $dl = [string]$acct.DriveLetter
+            }
+            $dl = $dl.Trim().TrimEnd('\', ':')
+            if (-not [string]::IsNullOrWhiteSpace($dl) -and (Test-Path -LiteralPath "${dl}:\")) {
+                $mountedCount++
+            }
+        }
+        $wsMb = [int][Math]::Round(([System.Diagnostics.Process]::GetCurrentProcess().WorkingSet64 / 1MB), 0)
+
+        $diagText = ''
+        if ($diagChk.IsChecked -eq $true) {
+            $diagText = Format-DesktopDiagnosticSnapshot `
+                -AppVersion $ver `
+                -Theme ([string](Resolve-AppTheme $script:Settings.Theme)) `
+                -WinFspInstalled $winfspOk `
+                -RcloneFound $rcloneOk `
+                -CompanionEnabled $compOn `
+                -MountedDriveCount $mountedCount `
+                -ConfiguredAccountCount $acctList.Count `
+                -WorkingSetMb $wsMb
+        }
+
+        $catStr = if ($null -ne $catCombo.SelectedItem) { [string]$catCombo.SelectedItem } else { 'Other' }
+        $url = New-GitHubBugReportUrl `
+            -Platform $plat `
+            -AppVersion $ver `
+            -Category $catStr `
+            -Summary $summaryVal `
+            -Steps ([string]$stepsBox.Text) `
+            -Diagnostics $diagText `
+            -IncludeDiagnostics ($diagChk.IsChecked -eq $true)
+
+        try {
+            Start-Process -FilePath $url | Out-Null
+            $win.Close()
+        } catch {
+            $errLbl.Text = 'Could not launch browser. Visit github.com/naborajs/CloudDrive/issues to submit manually.'
+        }
+    })
+
+    $null = $win.ShowDialog()
+}
+
 function Show-SystemDiagnosticsModal([System.Windows.Window]$Owner = $null) {
     $p = Get-MainThemePalette $script:Settings.Theme
     $diagWin = [System.Windows.Window]::new()

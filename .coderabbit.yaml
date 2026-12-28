@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: "en-US"
+early_access: false
+reviews:
+  profile: "chill"
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: false
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - main
+  path_instructions:
+    - path: "src/NSCloudDrive.ps1"
+      instructions: |
+        Verify strict invariants:
+        1. Set-StrictMode -Version Latest compliance (wrap nullable/scalar collections with @(...) before .Count).
+        2. ZERO raw non-ASCII bytes in src/NSCloudDrive.ps1 — use [char]0x... syntax only.
+        3. Never pass a PowerShell ScriptBlock to CLR ThreadPool.QueueUserWorkItem.
+        4. Route background UI updates through WPF Dispatcher and scrub diagnostics via Format-SanitizedDiagnosticMessage.
+    - path: "src/**/*.ps1"
+      instructions: |
+        Verify Set-StrictMode -Version Latest compliance, DPAPI/ACL protection for credentials, and zero secrets in logs or URLs.
+    - path: "src/companion/**"
+      instructions: |
+        Check auth checks, path traversal / symlink safety, allowlist enforcement, rate limiting, and zero secret leaks in responses/logs.
+    - path: "mobile/**"
+      instructions: |
+        Check TypeScript strict safety, zero real embedded API keys/service_role tokens, proper redactSensitiveText usage for diagnostics/URLs, and smooth UI-thread Reanimated patterns.
+    - path: ".github/workflows/**"
+      instructions: |
+        Ensure least-privilege permissions, pinned action versions, short timeout-minutes, and no wasteful Windows runner triggers on docs/issues/metadata changes (Student Plan 3,000 min/mo budget).
+chat:
+  auto_reply: true
