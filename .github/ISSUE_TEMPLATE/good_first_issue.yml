@@ -1,0 +1,42 @@
+name: "Good First Issue"
+description: "A scoped, beginner-friendly task suitable for first-time open-source contributors."
+title: "[GFI] "
+labels: ["good first issue", "help wanted"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: "Goal"
+      description: "What should be changed or added?"
+    validations:
+      required: true
+
+  - type: textarea
+    id: files
+    attributes:
+      label: "Files / Areas Involved"
+      description: "Point contributors to the exact files or modules to inspect."
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: "Acceptance Criteria"
+      description: "How will we verify this task is complete?"
+      placeholder: |
+        - [ ] Code matches repo conventions (`StrictMode`, 7-bit ASCII in `src/NSCloudDrive.ps1`, zero secrets)
+        - [ ] Relevant test suite passes
+    validations:
+      required: true
+
+  - type: dropdown
+    id: difficulty
+    attributes:
+      label: "Estimated Difficulty"
+      options:
+        - "Starter (Docs / Theme / Small UI tweak)"
+        - "Easy (Single module + unit test)"
+        - "Moderate (Cross-module)"
+    validations:
+      required: true

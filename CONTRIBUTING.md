@@ -2,106 +2,102 @@
 
 Thank you for your interest in contributing to **NS Cloud Drive**!
 
-This project provides a native virtual filesystem and cloud drive manager for **Google Drive**, **TeraBox**, **Linux VPS (SSH/SFTP)**, **Proton Drive**, **MEGA**, and **S3-compatible** storage across Windows and Linux, developed by **NABORAJ SARKAR**.
+NS Cloud Drive mounts **Google Drive**, **TeraBox**, **Linux VPS (SSH/SFTP)**, **Proton Drive**, **MEGA**, and **S3-compatible** storage as native local drives on Windows and Linux, with a companion **Android mobile app** and **Liquid-Glass PWA**.
+
+Please read our [Code of Conduct](CODE_OF_CONDUCT.md), [Security Policy](SECURITY.md), and [Privacy Policy](PRIVACY.md) before contributing.
 
 ---
 
-## Code of Conduct
+## Quick Start for Contributors
 
-Please be respectful, constructive, and considerate when submitting issues or pull requests.
+1. **Fork** the repository and clone your fork.
+2. **Create a branch** from `main` (e.g., `feat/my-theme` or `fix/mount-timeout`).
+3. Make clean, focused commits with conventional messages (`feat:`, `fix:`, `docs:`, `ci:`, `refactor:`).
+4. Run the test suite for every area you touch (see below).
+5. **Open a Pull Request** targeting `main` and fill out the PR checklist.
+6. Automated CI checks and **CodeRabbit** review will run on your PR. Address feedback, wait for green checks, and a maintainer will squash-merge it.
 
----
-
-## Architecture & Engineering Principles
-
-Before making changes, please familiarize yourself with the project's engineering principles:
-
-1. **Strict Mode Enforcement**:
-   - All PowerShell modules (`src/`, `tests/`) must run cleanly under `Set-StrictMode -Version Latest`.
-   - Accessing undefined properties or taking `.Count` on scalar/null objects is a terminating error. Guard with `@($items).Count` or explicit `if ($items)`.
-
-2. **Character Encoding Rules**:
-   - `src/NSCloudDrive.ps1` **MUST NEVER contain raw multi-byte unicode characters**.
-   - Always use `[char]0x...` syntax (e.g., `[char]0x2807` for drag grips, `[char]0x25B2` for triangles) to prevent codepage corruption across different Windows locales.
-
-3. **Thread Safety & Dispatcher Rules**:
-   - Background threads must never touch WPF UI elements directly. Always route through `$window.Dispatcher.Invoke(...)`.
-   - Never pass PowerShell `ScriptBlock` to `[System.Threading.ThreadPool]::QueueUserWorkItem`. Always use compiled C# helper classes via `Add-Type`.
-
-4. **Security & DPAPI Credentials**:
-   - Secrets, tokens, and cookies must never be logged or written in plaintext.
-   - Credentials must use DPAPI-backed `PSCredential` storage with strict per-user ACLs.
+Looking for a first task? Check issues labeled [`good first issue`](https://github.com/naborajs/CloudDrive/labels/good%20first%20issue) or [`help wanted`](https://github.com/naborajs/CloudDrive/labels/help%20wanted).
 
 ---
 
-## Development Setup
+## Architecture & Engineering Invariants
 
-### Prerequisites
-- **Windows 10 / 11** (64-bit).
-- **WinFsp**: Windows File System Proxy (v2.0 or later).
-- **Microsoft .NET Framework 4.8** (pre-installed on Windows 10/11).
-- **rclone** (v1.65 or later).
+1. **PowerShell Strict Mode (`src/`, `tests/`):**
+   - Every PowerShell script must run cleanly under `Set-StrictMode -Version Latest`.
+   - Guard `.Count` on potentially null or scalar values with `@($items).Count`.
 
-### Running from Source
-To launch the desktop application directly from PowerShell:
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -File .\src\NSCloudDrive.ps1
-```
+2. **7-bit ASCII Rule (`src/NSCloudDrive.ps1`):**
+   - `src/NSCloudDrive.ps1` **MUST contain ZERO raw non-ASCII bytes**.
+   - Use `[char]0x...` syntax (e.g., `[char]0x2605`, `[char]0x00A9`) to prevent Windows codepage corruption.
 
-Or run the convenience launcher:
-```cmd
-.\NSCloudDrive.cmd
-```
+3. **Thread Safety:**
+   - Never touch WPF UI elements from background threads — route through `$window.Dispatcher.Invoke(...)`.
+   - Never pass PowerShell `ScriptBlock` to `[System.Threading.ThreadPool]::QueueUserWorkItem`. Use compiled C# helpers via `Add-Type`.
 
----
-
-## Running the Automated Test Suites
-
-NS Cloud Drive includes 56 automated Windows PowerShell 5.1 regression suites run by CI. Run the master runner before submitting a pull request:
-
-```powershell
-.\tests\Run-AllTests.ps1
-```
-
-Or run targeted suites individually:
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\Test-VirtualDriveManager.ps1
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\Test-SettingsManager.ps1
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\Test-UsageTelemetry.ps1
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\Test-BackendCorrectnessAndSync.ps1
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\Test-CacheManagement.ps1
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\Test-CloudTransferManager.ps1
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\Test-OptionsPage.ps1
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\Test-SecurityAudit.ps1
-```
+4. **Security & Secrets:**
+   - **NEVER commit** tokens, cookies, API keys, `service_role` keys, `.keystore` files, or `.aar` pre-launch binaries.
+   - Redact diagnostic text using `Format-SanitizedDiagnosticMessage` (PowerShell) or `redactSensitiveText` (Mobile TypeScript).
+   - Report vulnerabilities privately via [SECURITY.md](SECURITY.md).
 
 ---
 
-## Building the Executable Launcher
+## Local Development Setup
 
-To compile the standalone `NSCloudDrive.exe` binary:
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Build-Executable.ps1
-```
+### Desktop (Windows)
+- **Prerequisites:** Windows 10/11 (64-bit), [WinFsp](https://winfsp.dev/) v2.0+, .NET Framework 4.8, `rclone` v1.65+.
+- **Run from source:**
+  ```powershell
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -File .\src\NSCloudDrive.ps1
+  ```
+- **Run automated tests:**
+  ```powershell
+  .\tests\Run-AllTests.ps1
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\Test-SecurityAudit.ps1
+  ```
+- **Build executable launcher:**
+  ```powershell
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Build-Executable.ps1
+  ```
+
+### Companion Server & Linux Web Dashboard (`src/companion/`, `src/web/`)
+- **Prerequisites:** Python 3.10+.
+- **Run unit tests:**
+  ```bash
+  python -m unittest discover -s tests -p "test_*.py"
+  ```
+
+### Mobile App (`mobile/`, Expo / React Native)
+- **Prerequisites:** Node.js 20+, npm.
+- **Install & verify:**
+  ```bash
+  cd mobile
+  npm ci
+  npx tsc --noEmit
+  npx jest --ci
+  ```
 
 ---
 
-## Licensing & Intellectual Property
+## Submitting Good Bug Reports
+
+Use the built-in **Report a Problem** button in Desktop (**Help**) or Mobile (**Settings**) to generate a redacted, pre-filled GitHub issue URL, or open the [Bug Report template](https://github.com/naborajs/CloudDrive/issues/new?template=bug_report.yml).
+
+---
+
+## Licensing & Trademark
 
 NS Cloud Drive is released under the **GNU General Public License v3.0 (GPL-3.0)** (see [LICENSE](LICENSE)). Official names and logos are governed by [TRADEMARK.md](TRADEMARK.md).
 
-By submitting pull requests or contributing to this repository:
-1. You agree that all contributions will be licensed under the **GNU General Public License v3.0 (GPL-3.0)**.
-2. You confirm that all code you submit is your own original work or is provided under GPL-3.0-compatible terms with appropriate third-party notices.
-3. You understand that GPL-3.0 is an OSI-approved copyleft open-source license; distributed derivative works must also be released under GPL-3.0.
+By submitting a pull request, you confirm that:
+1. Your contribution is licensed under **GPL-3.0**.
+2. Your code is original or GPL-3.0-compatible with proper attribution.
+3. Zero proprietary secrets or private credentials are included.
 
 ---
 
-## Questions, Suggestions & Contact
+## Community & Contact
 
-If you have questions, suggestions, feedback, or want to discuss contributing or proposing features for NS Cloud Drive, please join our community discussion or open an issue in the GitHub repository. You can also contact me directly by email at the address listed in my GitHub profile.
-
-- **Community Discussion Hub**: [Discussions #1](https://github.com/naborajs/CloudDrive/discussions/1)
-- **Issue Tracker**: [Open an Issue](https://github.com/naborajs/CloudDrive/issues)
-- **Developer**: **NABORAJ SARKAR** ([nishant.ns.business@gmail.com](mailto:nishant.ns.business@gmail.com))
+- **Discussions:** [GitHub Discussions #1](https://github.com/naborajs/CloudDrive/discussions/1)
+- **Support:** [SUPPORT.md](SUPPORT.md)
+- **Maintainer:** **NABORAJ SARKAR** (`nishant.ns.business@gmail.com`)

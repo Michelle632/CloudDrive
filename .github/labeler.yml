@@ -1,0 +1,42 @@
+desktop:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "src/*.ps1"
+          - "src/models/**"
+          - "src/providers/**"
+          - "src/services/**"
+          - "src/ui/**"
+          - "scripts/**"
+
+mobile:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "mobile/**"
+
+companion:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "src/companion/**"
+          - "src/web/**"
+
+docs:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "*.md"
+          - "docs/**"
+
+ci:
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/**"
+          - ".coderabbit.yaml"
+
+security:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "SECURITY.md"
+          - "PRIVACY.md"
+          - "docs/engineering/SECURITY_HARDENING.md"
+          - "tests/Test-SecurityAudit.ps1"
+          - "mobile/src/lib/securityHardening.ts"
+          - "mobile/src/lib/issueReporter.ts"

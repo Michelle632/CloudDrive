@@ -7,15 +7,20 @@ Describe what changed and why.
 ## Type of Change
 
 - [ ] Bug fix
-- [ ] New feature / cloud provider
+- [ ] New feature / cloud provider / theme
 - [ ] Performance / RAM optimization
+- [ ] Mobile app / Companion Server
+- [ ] Security hardening
 - [ ] CI / build / packaging
-- [ ] Documentation only
+- [ ] Documentation / community
 
-## Verification Checklist
+## Quality & Security Checklist
 
-- [ ] Targeted tests, `.\tests\Run-AllTests.ps1`, and `python -m unittest tests/test_linux_web_dashboard.py` passed locally (or docs-only)
+- [ ] Targeted tests passed locally (Desktop: `.\tests\Run-AllTests.ps1`, Python: `python -m unittest discover -s tests -p "test_*.py"`, Mobile: `cd mobile && npx tsc --noEmit && npx jest --ci`)
 - [ ] All modified PowerShell scripts run cleanly under `Set-StrictMode -Version Latest`
-- [ ] `src/NSCloudDrive.ps1` contains zero raw non-ASCII bytes (uses `[char]0x...` syntax)
-- [ ] No tokens, cookies, DPAPI keys, or private paths added to source or logs
-- [ ] Changes are batched cleanly (do not push one-file-per-commit directly to `main`)
+- [ ] `src/NSCloudDrive.ps1` contains **0 raw non-ASCII bytes** (uses `[char]0x...` syntax)
+- [ ] Zero PowerShell `ScriptBlock` passed to CLR `ThreadPool.QueueUserWorkItem`
+- [ ] **No secrets, `service_role` keys, OAuth tokens, cookies, `.keystore`, or private paths** added to source, logs, URLs, or commits
+- [ ] Diagnostic strings and issue/error output pass through `Format-SanitizedDiagnosticMessage` / `redactSensitiveText`
+- [ ] Documentation updated if user-facing behavior, config, or security changed
+- [ ] Contribution is licensed under **GNU GPL-3.0** (see [CONTRIBUTING.md](CONTRIBUTING.md))

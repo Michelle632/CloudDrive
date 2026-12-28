@@ -1,0 +1,43 @@
+name: "Feature Request"
+description: "Suggest a new feature, cloud provider, theme, or UX improvement."
+title: "[FEAT] "
+labels: ["enhancement", "triage"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: "Area"
+      options:
+        - "Windows Desktop"
+        - "Linux Desktop"
+        - "Android Mobile"
+        - "Mobile Web / PWA"
+        - "Themes / Design"
+        - "Cloud Providers"
+        - "Docs / Community"
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: "Problem / Use Case"
+      description: "What problem are you trying to solve?"
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: "Proposed Solution"
+      description: "How would you like this feature to work?"
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: "Alternatives Considered"
+      description: "Any workarounds or alternative designs you considered."
+    validations:
+      required: false

@@ -1,0 +1,89 @@
+name: "Bug Report"
+description: "Report a bug or crash on Desktop (Windows/Linux), Mobile (Android), or Companion Server."
+title: "[BUG] "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a problem! You can also submit this directly from **Desktop (Help -> Report a Problem)** or **Mobile (Settings -> Report a Problem)** to auto-fill redacted diagnostics.
+
+        **Never paste OAuth tokens, passwords, cookies (`ndus=`, `BDUSS=`), or personal email addresses here.** For security issues, use [Private Security Advisories](https://github.com/naborajs/CloudDrive/security/advisories/new).
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: "Platform"
+      description: "Where did the problem occur?"
+      options:
+        - "Windows Desktop"
+        - "Linux Desktop"
+        - "Android Mobile"
+        - "Mobile Web / PWA"
+        - "Companion Server"
+        - "CI / Build / Packaging"
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: "App Version"
+      description: "e.g., 2.2.11"
+      placeholder: "2.2.11"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: "Component / Area"
+      options:
+        - "Connection / Pairing"
+        - "Upload / Download / Transfers"
+        - "Drive Mount / Explorer / Files"
+        - "Cloud Provider (GDrive / TeraBox / VPS / Proton / MEGA / S3)"
+        - "UI / Theme / Animation"
+        - "Updater / Installer"
+        - "Cache / Performance / RAM"
+        - "Other"
+    validations:
+      required: true
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: "What Happened?"
+      description: "A clear description of the bug and what you expected instead."
+      placeholder: "Describe the issue clearly..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Steps to Reproduce"
+      description: "List the exact steps to trigger this bug."
+      placeholder: |
+        1. Open ...
+        2. Tap / click ...
+        3. See error ...
+    validations:
+      required: false
+
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: "Redacted Diagnostics / Logs"
+      description: "Auto-filled by the in-app Report a Problem tool (tokens, cookies, and private paths are stripped)."
+      render: text
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: privacy_confirm
+    attributes:
+      label: "Pre-Submit Safety Check"
+      options:
+        - label: "I confirmed there are no tokens, passwords, cookies, or private credentials in this report."
+          required: true
