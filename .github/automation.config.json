@@ -1,0 +1,12 @@
+{
+  "exemptions": {
+    "roles": ["admin", "maintain", "write"]
+  },
+  "issues": {
+    "maxOpenWithoutPR": 3
+  },
+  "assignments": {
+    "warnAfterHours": 48,
+    "unassignAfterHours": 72
+  }
+}

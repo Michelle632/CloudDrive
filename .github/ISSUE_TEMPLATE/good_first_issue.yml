@@ -3,6 +3,11 @@ description: "A scoped, beginner-friendly task suitable for first-time open-sour
 title: "[GFI] "
 labels: ["good first issue", "help wanted"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Want to work on this task? Comment **`/assign`** (or `"I'd like to work on this issue"`) and our bot will assign it to you automatically! Comment **`/unassign`** anytime if you need to release it.
+
   - type: textarea
     id: goal
     attributes:

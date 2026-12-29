@@ -10,14 +10,26 @@ Please read our [Code of Conduct](CODE_OF_CONDUCT.md), [Security Policy](SECURIT
 
 ## Quick Start for Contributors
 
-1. **Fork** the repository and clone your fork.
-2. **Create a branch** from `main` (e.g., `feat/my-theme` or `fix/mount-timeout`).
-3. Make clean, focused commits with conventional messages (`feat:`, `fix:`, `docs:`, `ci:`, `refactor:`).
-4. Run the test suite for every area you touch (see below).
-5. **Open a Pull Request** targeting `main` and fill out the PR checklist.
-6. Automated CI checks and **CodeRabbit** review will run on your PR. Address feedback, wait for green checks, and a maintainer will squash-merge it.
+1. **Pick an issue:** Browse [`good first issue`](https://github.com/naborajs/CloudDrive/labels/good%20first%20issue) or [`help wanted`](https://github.com/naborajs/CloudDrive/labels/help%20wanted) and comment **`/assign`** (or `"I'd like to work on this issue"`). Our GitHub bot assigns you automatically!
+2. **Fork** the repository and clone your fork.
+3. **Create a branch** from `main` (e.g., `feat/my-theme` or `fix/mount-timeout`).
+4. Make clean, focused commits with conventional messages (`feat:`, `fix:`, `docs:`, `ci:`, `refactor:`).
+5. Run the test suite for every area you touch (see below).
+6. **Open a Pull Request** targeting `main`, include `Closes #<issue-number>`, and fill out the PR checklist.
+7. Automated CI checks and **CodeRabbit** review will run on your PR. Address feedback, wait for green checks, and a maintainer will squash-merge it.
 
-Looking for a first task? Check issues labeled [`good first issue`](https://github.com/naborajs/CloudDrive/labels/good%20first%20issue) or [`help wanted`](https://github.com/naborajs/CloudDrive/labels/help%20wanted).
+### Claiming Issues (`/assign` & `/unassign`)
+
+NS Cloud Drive uses an automated GitHub Actions bot to manage issue claims fairly:
+
+| Comment | What Happens |
+| --- | --- |
+| **`/assign`** *(or e.g. "I'd like to work on this issue")* | Assigns the issue to you automatically and adds the `status: in-progress` label (if unassigned). If someone else already has it, you are added to the **FIFO waitlist** automatically. |
+| **`/unassign`** | Releases the issue and automatically hands it to the next eligible person on the waitlist (if any). |
+
+- **Limit:** Up to **3 open assigned issues without an open PR** per contributor (to keep issues moving smoothly).
+- **Check-in window:** If there is no update or PR, maintainers may check in after **48h** and reopen idle assignments after **72h**.
+- Commenting `/assign` inside code blocks or quoted replies is safely ignored.
 
 ---
 
@@ -68,11 +80,11 @@ Looking for a first task? Check issues labeled [`good first issue`](https://gith
   ```
 
 ### Mobile App (`mobile/`, Expo / React Native)
-- **Prerequisites:** Node.js 20+, npm.
+- **Prerequisites:** Node.js 22, npm.
 - **Install & verify:**
   ```bash
   cd mobile
-  npm ci
+  npm ci --legacy-peer-deps
   npx tsc --noEmit
   npx jest --ci
   ```
