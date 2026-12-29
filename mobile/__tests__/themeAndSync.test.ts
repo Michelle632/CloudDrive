@@ -23,6 +23,8 @@ describe('Mobile ThemeRegistry', () => {
         'GraphiteMonoDark',
         'SignalEmberLight',
         'SignalEmberDark',
+        'AzureBlueLight',
+        'AzureBlueDark',
         'PureBlack',
         'PureWhite',
       ])
@@ -35,15 +37,19 @@ describe('Mobile ThemeRegistry', () => {
     expect(resolveMobileTheme('System', 'dark').id).toBe('GraphiteMonoDark');
     expect(resolveMobileTheme('NonExistentTheme').id).toBe('GraphiteMonoDark');
     expect(resolveMobileTheme('signal-ember-light').colors.primary).toBe('#FF3D00');
+    expect(resolveMobileTheme('azure-blue-light').colors.primary).toBe('#3B82F6');
+    expect(resolveMobileTheme('azure-blue-dark').colors.card).toBe('#262626');
   });
 
   it('groups themes by family name with independent light/dark/system polarity toggle', () => {
     const names = listThemeFamilies().map((f) => f.familyName);
-    expect(names).toEqual(expect.arrayContaining(['Graphite Mono', 'Signal Ember', 'Pure']));
+    expect(names).toEqual(expect.arrayContaining(['Graphite Mono', 'Signal Ember', 'Azure Blue', 'Pure']));
     expect(resolveThemeByFamilyAndMode('graphite-mono', 'light').id).toBe('GraphiteMonoLight');
     expect(resolveThemeByFamilyAndMode('graphite-mono', 'dark').id).toBe('GraphiteMonoDark');
     expect(resolveThemeByFamilyAndMode('signal-ember', 'light').id).toBe('SignalEmberLight');
     expect(resolveThemeByFamilyAndMode('signal-ember', 'dark').id).toBe('SignalEmberDark');
+    expect(resolveThemeByFamilyAndMode('azure-blue', 'light').id).toBe('AzureBlueLight');
+    expect(resolveThemeByFamilyAndMode('azure-blue', 'dark').id).toBe('AzureBlueDark');
     expect(resolveThemeByFamilyAndMode('pure-mono', 'light').id).toBe('PureWhite');
     expect(resolveThemeByFamilyAndMode('pure-mono', 'dark').id).toBe('PureBlack');
   });

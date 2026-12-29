@@ -52,12 +52,16 @@ $gmLight = Get-ThemeMetadata 'GraphiteMonoLight'
 $gmDark = Get-ThemeMetadata 'GraphiteMonoDark'
 $seLight = Get-ThemeMetadata 'SignalEmberLight'
 $seDark = Get-ThemeMetadata 'SignalEmberDark'
+$abLight = Get-ThemeMetadata 'AzureBlueLight'
+$abDark = Get-ThemeMetadata 'AzureBlueDark'
 
 Assert-True ($gmLight.colors.canvas -eq '#FFFFFF' -and $gmLight.colors.primary -eq '#171717') 'Graphite Mono Light tokens match'
 Assert-True ($gmDark.colors.canvas -eq '#171717' -and $gmDark.colors.card -eq '#0E0E0E') 'Graphite Mono Dark tokens match'
 Assert-True ($gmDark.colors.chart[0] -eq '#91C5FF' -and $gmDark.colors.chart[2] -eq '#2563EF') 'Graphite Mono cobalt ramp matches'
 Assert-True ($seLight.colors.canvas -eq '#FFFFFF' -and $seLight.colors.foreground -eq '#15191E' -and $seLight.colors.primary -eq '#FF3D00') 'Signal Ember Light tokens match'
 Assert-True ($seDark.colors.canvas -eq '#15191E' -and $seDark.colors.primary -eq '#FF3D00' -and $seDark.radius.button -eq 8 -and $seDark.radius.card -eq 12) 'Signal Ember Dark tokens & radii match'
+Assert-True ($abLight.colors.canvas -eq '#FFFFFF' -and $abLight.colors.primary -eq '#3B82F6' -and $abLight.colors.accentSurface -eq '#E0F2FE' -and $abLight.radius.card -eq 6) 'Azure Blue Light tokens & radii match'
+Assert-True ($abDark.colors.canvas -eq '#171717' -and $abDark.colors.card -eq '#262626' -and $abDark.colors.primary -eq '#3B82F6' -and $abDark.colors.accentSurface -eq '#1E3A8A') 'Azure Blue Dark tokens match'
 
 # Zero trademark leakage check (no third-party brand names in theme registry, loaders, or UI)
 foreach ($relPath in @('src\themes\registry.json', 'src\themes\ThemeRegistry.ps1', 'src\themes\index.ts', 'src\NSCloudDrive.ps1')) {
@@ -70,6 +74,8 @@ Assert-True ((Resolve-AppTheme 'Dark') -eq 'PureBlack') 'Legacy Dark -> PureBlac
 Assert-True ((Resolve-AppTheme 'Light') -eq 'PureWhite') 'Legacy Light -> PureWhite'
 Assert-True ((Resolve-AppTheme 'graphite-mono') -eq 'GraphiteMonoDark') 'graphite-mono alias -> GraphiteMonoDark'
 Assert-True ((Resolve-AppTheme 'signal-ember-light') -eq 'SignalEmberLight') 'signal-ember-light alias -> SignalEmberLight'
+Assert-True ((Resolve-AppTheme 'azure-blue') -eq 'AzureBlueDark') 'azure-blue alias -> AzureBlueDark'
+Assert-True ((Resolve-AppTheme 'azure-blue-light') -eq 'AzureBlueLight') 'azure-blue-light alias -> AzureBlueLight'
 Assert-True ((Resolve-AppTheme 'DoesNotExist') -eq 'PureBlack') 'Unknown theme falls back to PureBlack'
 Assert-True ((Resolve-AppTheme 'System') -in @('GraphiteMonoLight', 'GraphiteMonoDark')) 'System resolves to Graphite Mono polarity'
 
@@ -86,14 +92,16 @@ $staOut = powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -Command "& {
     Apply-UITheme 'GraphiteMonoDark';  `$b = `$window.Background.ToString(); `$bAcc = `$analyticsAccounts.Foreground.ToString()
     Apply-UITheme 'SignalEmberLight';  `$c = `$window.Background.ToString()
     Apply-UITheme 'SignalEmberDark';   `$d = `$window.Background.ToString(); `$dAcc = `$analyticsAccounts.Foreground.ToString()
+    Apply-UITheme 'AzureBlueLight';    `$g = `$window.Background.ToString()
+    Apply-UITheme 'AzureBlueDark';     `$h = `$window.Background.ToString(); `$hAcc = `$analyticsAccounts.Foreground.ToString()
     Apply-UITheme 'PureBlack';         `$e = `$window.Background.ToString()
     Apply-UITheme 'PureWhite';         `$f = `$window.Background.ToString()
-    if (`$a -eq '#FFFFFFFF' -and `$b -eq '#FF171717' -and `$c -eq '#FFFFFFFF' -and `$d -eq '#FF15191E' -and `$e -eq '#FF000000' -and `$f -eq '#FFF8FAFC' -and `$bAcc -eq '#FF93C5FD' -and `$dAcc -eq '#FF93C5FD') {
-        'ALL_6_THEMES_OK'
+    if (`$a -eq '#FFFFFFFF' -and `$b -eq '#FF171717' -and `$c -eq '#FFFFFFFF' -and `$d -eq '#FF15191E' -and `$g -eq '#FFFFFFFF' -and `$h -eq '#FF171717' -and `$e -eq '#FF000000' -and `$f -eq '#FFF8FAFC' -and `$bAcc -eq '#FF93C5FD' -and `$dAcc -eq '#FF93C5FD' -and `$hAcc -eq '#FF93C5FD') {
+        'ALL_8_THEMES_OK'
     } else {
-        'FAIL:' + (`@(`$a,`$b,`$c,`$d,`$e,`$f,`$bAcc,`$dAcc) -join ',')
+        'FAIL:' + (`@(`$a,`$b,`$c,`$d,`$g,`$h,`$e,`$f,`$bAcc,`$dAcc,`$hAcc) -join ',')
     }
 }"
-Assert-True ($staOut -match 'ALL_6_THEMES_OK') "STA switching verified across all 6 themes ($staOut)"
+Assert-True ($staOut -match 'ALL_8_THEMES_OK') "STA switching verified across all 8 themes ($staOut)"
 
 Write-Output "  [PASS] Multi-Theme Registry suite passed ($passed assertions)."

@@ -244,7 +244,7 @@ class LinuxWebDashboardTests(unittest.TestCase):
         self.assertEqual(st_th, 200)
         reg = json.loads(body_th)
         ids = {t["id"] for t in reg["themes"]}
-        self.assertTrue({"GraphiteMonoLight", "GraphiteMonoDark", "SignalEmberLight", "SignalEmberDark", "PureBlack", "PureWhite"}.issubset(ids))
+        self.assertTrue({"GraphiteMonoLight", "GraphiteMonoDark", "SignalEmberLight", "SignalEmberDark", "AzureBlueLight", "AzureBlueDark", "PureBlack", "PureWhite"}.issubset(ids))
         self.assertNotIn("brex", body_th.decode("utf-8").lower())
 
     def test_settings_save_validates_theme_and_telemetry(self):

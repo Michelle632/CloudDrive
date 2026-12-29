@@ -82,6 +82,8 @@ function Resolve-RegistryThemeId {
     if ($t -match '(?i)^graphitemonodark$|^graphite-mono-dark$|^graphite-mono$') { return 'GraphiteMonoDark' }
     if ($t -match '(?i)^signalemberlight$|^signal-ember-light$') { return 'SignalEmberLight' }
     if ($t -match '(?i)^signalemberdark$|^signal-ember-dark$|^signal-ember$') { return 'SignalEmberDark' }
+    if ($t -match '(?i)^azurebluelight$|^azure-blue-light$') { return 'AzureBlueLight' }
+    if ($t -match '(?i)^azurebluedark$|^azure-blue-dark$|^azure-blue$') { return 'AzureBlueDark' }
 
     $themes = Get-RegisteredThemes
     foreach ($entry in $themes) {

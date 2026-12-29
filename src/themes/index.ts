@@ -99,6 +99,9 @@ export function resolveTheme(id: string | null | undefined, systemPolarity: 'lig
     'signal-ember': 'SignalEmberDark',
     'signal-ember-dark': 'SignalEmberDark',
     'signal-ember-light': 'SignalEmberLight',
+    'azure-blue': 'AzureBlueDark',
+    'azure-blue-dark': 'AzureBlueDark',
+    'azure-blue-light': 'AzureBlueLight',
   };
   const canonical = aliasMap[lower] ?? raw;
   return (

@@ -133,6 +133,9 @@ export function resolveMobileTheme(
     'signal-ember': 'SignalEmberDark',
     'signal-ember-dark': 'SignalEmberDark',
     'signal-ember-light': 'SignalEmberLight',
+    'azure-blue': 'AzureBlueDark',
+    'azure-blue-dark': 'AzureBlueDark',
+    'azure-blue-light': 'AzureBlueLight',
     dark: 'PureBlack',
     light: 'PureWhite',
     acrylic: 'Translucent',
@@ -148,9 +151,9 @@ export function resolveMobileTheme(
 
 export function getPlatformFontFamily(theme: ThemeDefinition, mono = false): string | undefined {
   if (mono) {
-    return Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' });
+    return Platform.select({ ios: 'Menlo', android: 'monospace', default: theme.familyId === 'azure-blue' ? 'JetBrains Mono, monospace' : 'monospace' });
   }
-  if (theme.familyId === 'signal-ember') {
+  if (theme.familyId === 'signal-ember' || theme.familyId === 'azure-blue') {
     return Platform.select({ ios: 'System', android: 'sans-serif', default: 'Inter, system-ui, sans-serif' });
   }
   return Platform.select({ ios: 'System', android: 'sans-serif', default: 'DM Sans, system-ui, sans-serif' });

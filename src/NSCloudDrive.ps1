@@ -3532,6 +3532,7 @@ $themeFamilyCombo.VerticalContentAlignment = 'Center'
 [void]$themeFamilyCombo.Items.Add('Pure')
 [void]$themeFamilyCombo.Items.Add('Graphite Mono')
 [void]$themeFamilyCombo.Items.Add('Signal Ember')
+[void]$themeFamilyCombo.Items.Add('Azure Blue')
 
 $themeModeLightBtn = [System.Windows.Controls.RadioButton]::new()
 $themeModeLightBtn.GroupName = 'ThemePolarityMode'
@@ -3598,6 +3599,18 @@ $rbThemeSignalEmberDark.Content = 'Signal Ember Dark'
 $rbThemeSignalEmberDark.Visibility = 'Collapsed'
 $themeStack.Children.Add($rbThemeSignalEmberDark) | Out-Null
 
+$rbThemeAzureBlueLight = [System.Windows.Controls.RadioButton]::new()
+$rbThemeAzureBlueLight.GroupName = 'ThemeSelection'
+$rbThemeAzureBlueLight.Content = 'Azure Blue Light'
+$rbThemeAzureBlueLight.Visibility = 'Collapsed'
+$themeStack.Children.Add($rbThemeAzureBlueLight) | Out-Null
+
+$rbThemeAzureBlueDark = [System.Windows.Controls.RadioButton]::new()
+$rbThemeAzureBlueDark.GroupName = 'ThemeSelection'
+$rbThemeAzureBlueDark.Content = 'Azure Blue Dark'
+$rbThemeAzureBlueDark.Visibility = 'Collapsed'
+$themeStack.Children.Add($rbThemeAzureBlueDark) | Out-Null
+
 $rbThemeSystem = [System.Windows.Controls.RadioButton]::new()
 $rbThemeSystem.GroupName = 'ThemeSelection'
 $rbThemeSystem.Content = 'Match System'
@@ -3631,6 +3644,14 @@ if ($savedRawTheme -match '(?i)^system$') {
     $themeFamilyCombo.SelectedItem = 'Signal Ember'
     $themeModeDarkBtn.IsChecked = $true
     $rbThemeSignalEmberDark.IsChecked = $true
+} elseif ($currResolvedTheme -eq 'AzureBlueLight') {
+    $themeFamilyCombo.SelectedItem = 'Azure Blue'
+    $themeModeLightBtn.IsChecked = $true
+    $rbThemeAzureBlueLight.IsChecked = $true
+} elseif ($currResolvedTheme -eq 'AzureBlueDark') {
+    $themeFamilyCombo.SelectedItem = 'Azure Blue'
+    $themeModeDarkBtn.IsChecked = $true
+    $rbThemeAzureBlueDark.IsChecked = $true
 } else {
     $themeFamilyCombo.SelectedItem = 'Pure'
     $themeModeDarkBtn.IsChecked = $true
@@ -3652,6 +3673,9 @@ $applyCompactThemeSelection = {
         }
         'Signal Ember' {
             if ($isLight) { $rbThemeSignalEmberLight.IsChecked = $true } else { $rbThemeSignalEmberDark.IsChecked = $true }
+        }
+        'Azure Blue' {
+            if ($isLight) { $rbThemeAzureBlueLight.IsChecked = $true } else { $rbThemeAzureBlueDark.IsChecked = $true }
         }
         default {
             if ($isLight) { $rbThemePureWhite.IsChecked = $true } else { $rbThemePureBlack.IsChecked = $true }
@@ -3692,6 +3716,16 @@ $rbThemeSignalEmberDark.Add_Checked({
     $script:Settings.Theme = 'SignalEmberDark'
     Set-NSCloudDriveUiSettings $script:Settings $script:UiSettingsPreviousValues
     Apply-UITheme 'SignalEmberDark'
+})
+$rbThemeAzureBlueLight.Add_Checked({
+    $script:Settings.Theme = 'AzureBlueLight'
+    Set-NSCloudDriveUiSettings $script:Settings $script:UiSettingsPreviousValues
+    Apply-UITheme 'AzureBlueLight'
+})
+$rbThemeAzureBlueDark.Add_Checked({
+    $script:Settings.Theme = 'AzureBlueDark'
+    Set-NSCloudDriveUiSettings $script:Settings $script:UiSettingsPreviousValues
+    Apply-UITheme 'AzureBlueDark'
 })
 $rbThemeSystem.Add_Checked({
     $script:Settings.Theme = 'System'
@@ -8198,7 +8232,7 @@ $gdStorageBar.Background = [System.Windows.Media.BrushConverter]::new().ConvertF
             $chk.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString($p.TextPrimary)
         }
     }
-    foreach ($rb in @($themeModeLightBtn, $themeModeDarkBtn, $themeModeSystemBtn, $rbThemePureBlack, $rbThemePureWhite, $rbThemeGraphiteMonoLight, $rbThemeGraphiteMonoDark, $rbThemeSignalEmberLight, $rbThemeSignalEmberDark, $rbThemeSystem, $rbBwUnlimited, $rbBwLimited, $rbBwMinimal, $rbBwAdaptive)) {
+    foreach ($rb in @($themeModeLightBtn, $themeModeDarkBtn, $themeModeSystemBtn, $rbThemePureBlack, $rbThemePureWhite, $rbThemeGraphiteMonoLight, $rbThemeGraphiteMonoDark, $rbThemeSignalEmberLight, $rbThemeSignalEmberDark, $rbThemeAzureBlueLight, $rbThemeAzureBlueDark, $rbThemeSystem, $rbBwUnlimited, $rbBwLimited, $rbBwMinimal, $rbBwAdaptive)) {
         if ($rb) {
             $rb.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString($p.TextPrimary)
         }
