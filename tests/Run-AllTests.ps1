@@ -13,6 +13,10 @@ Write-Output '============================================'
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
 
+# Guarantee automated test runs never emit live anonymous telemetry pings.
+$env:NSCD_NO_TELEMETRY = '1'
+$env:DO_NOT_TRACK = '1'
+
 $testScripts = @(
     (Join-Path $PSScriptRoot 'Test-ConnectionState.ps1'),
     (Join-Path $PSScriptRoot 'Test-BackgroundOperationManager.ps1'),

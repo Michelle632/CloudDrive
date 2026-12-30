@@ -73,6 +73,8 @@ try {
 
 $origLocalAppData = $env:LOCALAPPDATA
 $origAppData = $env:APPDATA
+$origNoTelemetry = $env:NSCD_NO_TELEMETRY
+$origDnt = $env:DO_NOT_TRACK
 $sandboxDir = Join-Path $env:TEMP ("nscd_daemon_test_" + [Guid]::NewGuid().ToString('N'))
 [void][System.IO.Directory]::CreateDirectory($sandboxDir)
 $sandboxConfigDir = Join-Path $sandboxDir 'NSCloudDrive\config'
@@ -103,6 +105,8 @@ $uiTestProc = $null
 try {
     $env:LOCALAPPDATA = $sandboxDir
     $env:APPDATA = $sandboxDir
+    $env:NSCD_NO_TELEMETRY = '1'
+    $env:DO_NOT_TRACK = '1'
 
     if (-not $daemonAlreadyActive) {
         # Start pure C# daemon in sandboxed LOCALAPPDATA
@@ -352,6 +356,8 @@ Write-Output 'STA_LIFECYCLE_OK'
     }
     $env:LOCALAPPDATA = $origLocalAppData
     $env:APPDATA = $origAppData
+    $env:NSCD_NO_TELEMETRY = $origNoTelemetry
+    $env:DO_NOT_TRACK = $origDnt
     if ($stagedAppDir) {
         foreach ($sub in @('src', 'assets', 'scripts')) {
             $jPath = Join-Path $stagedAppDir $sub

@@ -50,8 +50,9 @@ When you pair a mobile device with your PC:
 
 To show accurate open-source adoption counts (total downloads and active desktop/mobile installs), NS Cloud Drive sends a minimal, **aggregate-only** heartbeat unless disabled:
 
-- **What may be sent:** an anonymous random install ID (hashed server-side), app version, platform (`windows`, `linux`, `android`), and event type (`download` / `active`).
+- **What may be sent:** an anonymous random install ID (SHA-256 hashed), app version, platform (`windows`, `linux`, `android`, `ios`, or `unknown`), and optional release channel (`stable` / `beta` / `dev`).
 - **What is never sent:** files, paths, account emails, tokens, IP logs for profiling, or personal data.
+- **Accuracy & deduplication:** public download totals snapshot GitHub Releases hourly and exclude `.sha256`/`.sha512`/`.sig` checksum sidecars. Same-day repeat pings do not inflate distinct active-day counts, and sudden automated bursts (`>=3` new install hashes from one day-rotated IP bucket within 10 minutes) are automatically quarantined until an install returns on a second distinct UTC day. CI runners (`CI`, `GITHUB_ACTIONS`, `TF_BUILD`) never send pings.
 - **Backend isolation:** aggregate counters run through rate-limited public endpoints in an isolated database schema with Row-Level Security (RLS). No `service_role` key or privileged secret is ever embedded in any client or repository.
 
 ### How to Opt Out

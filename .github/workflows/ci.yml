@@ -26,6 +26,10 @@ on:
 permissions:
   contents: read
 
+env:
+  NSCD_NO_TELEMETRY: '1'
+  DO_NOT_TRACK: '1'
+
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true

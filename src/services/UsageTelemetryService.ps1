@@ -5,13 +5,25 @@ $ErrorActionPreference = 'Stop'
 # Sends ONLY:
 #   - hash:     64-char lowercase SHA-256 of a random local install UUID (raw UUID never sent)
 #   - version:  app semantic version string
-#   - platform: "windows" | "linux" | "unknown"
-# Respects AnonymousTelemetry setting, NSCD_NO_TELEMETRY=1, and DO_NOT_TRACK=1.
+#   - platform: "windows" | "linux" | "android" | "ios" | "unknown"
+# Respects AnonymousTelemetry setting, NSCD_NO_TELEMETRY=1, DO_NOT_TRACK=1, and CI envs.
 # Never collects emails, usernames, hostnames, filenames, cloud accounts, or tokens.
 
 $script:UsageTelemetryEndpoint = 'https://api.naborajs.me/functions/v1/clouddrive-ping'
 $script:UsageTelemetryMinIntervalHours = 24
-$script:UsageTelemetryDefaultVersion = '2.2.3'
+$script:UsageTelemetryDefaultVersion = '2.2.12'
+
+function Get-UsageTelemetryDefaultVersion {
+    if (Get-Command 'Get-NSCloudDriveCurrentVersion' -ErrorAction SilentlyContinue) {
+        try {
+            $detected = [string](Get-NSCloudDriveCurrentVersion)
+            if (-not [string]::IsNullOrWhiteSpace($detected) -and $detected -match '^[0-9A-Za-z._-]{1,24}$') {
+                return $detected.Trim()
+            }
+        } catch { }
+    }
+    return $script:UsageTelemetryDefaultVersion
+}
 
 function Get-UsageTelemetryStatePath {
     [CmdletBinding()]
@@ -46,7 +58,7 @@ function Test-UsageTelemetryEnabled {
     [CmdletBinding()]
     param([object]$Settings = $null)
 
-    foreach ($envName in @('NSCD_NO_TELEMETRY', 'DO_NOT_TRACK')) {
+    foreach ($envName in @('NSCD_NO_TELEMETRY', 'DO_NOT_TRACK', 'CI', 'GITHUB_ACTIONS', 'TF_BUILD')) {
         $val = [Environment]::GetEnvironmentVariable($envName)
         if (-not [string]::IsNullOrWhiteSpace($val)) {
             $norm = $val.Trim().ToLowerInvariant()
@@ -100,11 +112,11 @@ function New-UsageTelemetryPayload {
         [string]$Platform = ''
     )
 
-    $ver = if ([string]::IsNullOrWhiteSpace($Version)) { $script:UsageTelemetryDefaultVersion } else { $Version.Trim() }
+    $ver = if ([string]::IsNullOrWhiteSpace($Version)) { Get-UsageTelemetryDefaultVersion } else { $Version.Trim() }
     if ($ver -notmatch '^[0-9A-Za-z._-]{1,24}$') { $ver = 'unknown' }
 
     $plat = if ([string]::IsNullOrWhiteSpace($Platform)) { Get-UsageTelemetryPlatform } else { $Platform.Trim().ToLowerInvariant() }
-    if ($plat -notin @('windows', 'linux', 'unknown')) { $plat = 'unknown' }
+    if ($plat -notin @('windows', 'linux', 'android', 'ios', 'unknown')) { $plat = 'unknown' }
 
     $hash = ConvertTo-Sha256HexLower -InputText ("nscd-install:" + $InstallId.Trim())
     return [ordered]@{
@@ -196,12 +208,20 @@ function Invoke-UsageTelemetryPing {
             InstallId = $installId
             LastPingUtc = [DateTime]::UtcNow.ToString('o')
         }
-        $tmpPath = "$statePath.tmp"
+        $tmpPath = "$statePath." + [Guid]::NewGuid().ToString('N') + '.tmp'
         [System.IO.File]::WriteAllText($tmpPath, ($nextState | ConvertTo-Json -Compress), [System.Text.UTF8Encoding]::new($false))
-        if (Test-Path -LiteralPath $statePath -PathType Leaf) {
-            Remove-Item -LiteralPath $statePath -Force -ErrorAction SilentlyContinue
+        try {
+            if (Test-Path -LiteralPath $statePath -PathType Leaf) {
+                [System.IO.File]::Replace($tmpPath, $statePath, $null)
+            } else {
+                [System.IO.File]::Move($tmpPath, $statePath)
+            }
+        } catch {
+            try {
+                [System.IO.File]::Copy($tmpPath, $statePath, $true)
+                Remove-Item -LiteralPath $tmpPath -Force -ErrorAction SilentlyContinue
+            } catch { }
         }
-        Move-Item -LiteralPath $tmpPath -Destination $statePath -Force
     } catch { }
 
     return [ordered]@{

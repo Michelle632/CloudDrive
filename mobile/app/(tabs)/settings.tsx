@@ -435,13 +435,17 @@ export default function SettingsScreen() {
           )}
         </View>
 
-        {/* Live App Stats (Active Users & Total Downloads) */}
+        {/* Live App Stats (Clean Installs, Returning Users & Binary Downloads) */}
         <Text style={[styles.sectionLabel, { color: c.mutedForeground }]}>Community Stats</Text>
         <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border, borderRadius: theme.radius.card }]}>
           <View style={styles.statsRow}>
             <View style={styles.statCell}>
               <Text style={[styles.statVal, { color: c.foreground }]}>{publicStats.active30d ?? '—'}</Text>
               <Text style={[styles.sub, { color: c.mutedForeground }]}>Active 30d</Text>
+            </View>
+            <View style={styles.statCell}>
+              <Text style={[styles.statVal, { color: c.foreground }]}>{publicStats.returningUsers ?? '—'}</Text>
+              <Text style={[styles.sub, { color: c.mutedForeground }]}>Returning</Text>
             </View>
             <View style={styles.statCell}>
               <Text style={[styles.statVal, { color: c.foreground }]}>{publicStats.desktopInstalls ?? '—'}</Text>
@@ -456,6 +460,9 @@ export default function SettingsScreen() {
               <Text style={[styles.sub, { color: c.mutedForeground }]}>Downloads</Text>
             </View>
           </View>
+          <Text style={[styles.sub, { color: c.mutedForeground, textAlign: 'center', marginTop: 8 }]}>
+            Binary downloads excl. checksums · Burst &amp; CI pings filtered
+          </Text>
         </View>
 
         {/* Security & Anti-Tamper Protection */}
