@@ -11,7 +11,7 @@ $ErrorActionPreference = 'Stop'
 
 $script:UsageTelemetryEndpoint = 'https://api.naborajs.me/functions/v1/clouddrive-ping'
 $script:UsageTelemetryMinIntervalHours = 24
-$script:UsageTelemetryDefaultVersion = '2.2.12'
+$script:UsageTelemetryDefaultVersion = '2.2.13'
 
 function Get-UsageTelemetryDefaultVersion {
     if (Get-Command 'Get-NSCloudDriveCurrentVersion' -ErrorAction SilentlyContinue) {
