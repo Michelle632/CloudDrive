@@ -16,11 +16,11 @@ Mount **Google Drive**, **TeraBox**, **Proton Drive**, **MEGA**, **S3 / R2 / Min
 </p>
 
 <p>
-  <a href="https://github.com/naborajs/CloudDrive/releases"><img src="https://img.shields.io/github/downloads/naborajs/CloudDrive/total?label=Downloads&color=2ea44f" alt="Total GitHub Downloads" /></a>
-  <a href="#privacy--anonymous-usage-telemetry"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fapi.naborajs.me%2Ffunctions%2Fv1%2Fclouddrive-stats%3Fmetric%3Dinstalls" alt="Opt-in Installs" /></a>
-  <a href="#privacy--anonymous-usage-telemetry"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fapi.naborajs.me%2Ffunctions%2Fv1%2Fclouddrive-stats%3Fmetric%3Dactive30d" alt="Active Users (30d)" /></a>
+  <a href="https://github.com/naborajs/CloudDrive/releases"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fapi.naborajs.me%2Ffunctions%2Fv1%2Fclouddrive-stats%3Fmetric%3Ddownloads" alt="Binary Downloads (excluding checksums)" /></a>
+  <a href="#privacy--anonymous-usage-telemetry"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fapi.naborajs.me%2Ffunctions%2Fv1%2Fclouddrive-stats%3Fmetric%3Dinstalls" alt="Active Installs (filtered)" /></a>
+  <a href="#privacy--anonymous-usage-telemetry"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fapi.naborajs.me%2Ffunctions%2Fv1%2Fclouddrive-stats%3Fmetric%3Dreturning" alt="Returning Users (2+ distinct days)" /></a>
   <a href="#privacy--anonymous-usage-telemetry"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fapi.naborajs.me%2Ffunctions%2Fv1%2Fclouddrive-stats%3Fmetric%3Dactive7d" alt="Active Users (7d)" /></a>
-  <a href="#automated-test-suites"><img src="https://img.shields.io/badge/Tests-57%20CI%20Suites-0969da.svg" alt="57 Windows PowerShell CI Test Suites" /></a>
+  <a href="#automated-test-suites"><img src="https://img.shields.io/badge/Tests-59%20CI%20Suites-0969da.svg" alt="Windows PowerShell CI Test Suites" /></a>
 </p>
 
 <p>
@@ -51,20 +51,22 @@ Mount **Google Drive**, **TeraBox**, **Proton Drive**, **MEGA**, **S3 / R2 / Min
 ## Download & Quick Launch
 
 > [!NOTE]
-> **Latest release (`v2.2.12`):** see the [release notes](https://github.com/naborajs/CloudDrive/releases/tag/v2.2.12) for what changed.
+> **Latest release (`v2.2.12`):** See the [release notes](https://github.com/naborajs/CloudDrive/releases/tag/v2.2.12) — includes **Windows Desktop, Linux CLI + Web UI, and Android companion APK**, plus NishDrop P2P Protocol v1, in-app **Report a Problem**, SHA-256 verified auto-updates, Azure Blue Light/Dark theme support, and privacy-first telemetry accuracy.
 
 [![Download Latest Release](https://img.shields.io/badge/Latest%20Release-v2.2.12-2ea44f?style=for-the-badge&logo=github&logoColor=white)](https://github.com/naborajs/CloudDrive/releases/latest)
 &nbsp;&nbsp;
 [![Download v2.2.12 Windows ZIP](https://img.shields.io/badge/Windows%20x64-Portable%20ZIP-0969da?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/naborajs/CloudDrive/releases/download/v2.2.12/NSCloudDrive-v2.2.12-Windows-x64.zip)
 &nbsp;&nbsp;
 [![Download v2.2.12 Linux TAR.GZ](https://img.shields.io/badge/Linux%20x64-CLI%20%2B%20Web%20UI-0f766e?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/naborajs/CloudDrive/releases/download/v2.2.12/NSCloudDrive-v2.2.12-Linux-x64.tar.gz)
+&nbsp;&nbsp;
+[![Download v2.2.12 Android APK](https://img.shields.io/badge/Android-Companion%20APK-16a34a?style=for-the-badge&logo=android&logoColor=white)](https://github.com/naborajs/CloudDrive/releases/download/v2.2.12/NSCloudDrive-v2.2.12-Android.apk)
 
 | Package | Description | Direct Link | Integrity |
 | :--- | :--- | :--- | :--- |
 | **`NSCloudDrive-v2.2.12-Windows-x64.zip`** | Portable Windows 10/11 desktop app + built-in TeraBox bridge | [**Download ZIP**](https://github.com/naborajs/CloudDrive/releases/download/v2.2.12/NSCloudDrive-v2.2.12-Windows-x64.zip) | `.sha256` on release |
 | **`NSCloudDrive.exe`** | 64-bit Windows launcher & 24/7 pure-C# daemon | [**Download EXE**](https://github.com/naborajs/CloudDrive/releases/download/v2.2.12/NSCloudDrive.exe) | `.sha256` on release |
 | **`NSCloudDrive-v2.2.12-Linux-x64.tar.gz`** | Headless Linux CLI (`pwsh` + FUSE 3) & optional Web UI | [**Download TAR.GZ**](https://github.com/naborajs/CloudDrive/releases/download/v2.2.12/NSCloudDrive-v2.2.12-Linux-x64.tar.gz) | `.sha256` on release |
-| **`NSCloudDrive-v2.2.12-Android.apk`** | Android companion app | [**Download APK**](https://github.com/naborajs/CloudDrive/releases/download/v2.2.12/NSCloudDrive-v2.2.12-Android.apk) | `.sha256` on release |
+| **`NSCloudDrive-v2.2.12-Android.apk`** | Android companion app (standalone cloud + PC bridge) | [**Download APK**](https://github.com/naborajs/CloudDrive/releases/download/v2.2.12/NSCloudDrive-v2.2.12-Android.apk) | `.sha256` on release |
 | **Community & Support** | Feature requests, Q&A, bug reports | [**Discussions**](https://github.com/naborajs/CloudDrive/discussions/1) &middot; [**Issues**](https://github.com/naborajs/CloudDrive/issues/new) | Active |
 
 > [!TIP]
@@ -396,7 +398,7 @@ nsclouddrive ui start
 ```
 
 ### Building `v2.2.12` Release Packages from Source
-`scripts/Package-Release.ps1` defaults `-Version` to `'2.2.12'` (or pass `-Version 2.2.12` explicitly) when building Windows and Linux release archives:
+`scripts/Package-Release.ps1` packages Windows, Linux, and Android artifacts along with `.sha256` checksum files:
 ```powershell
 .\scripts\Package-Release.ps1 -Version 2.2.12
 ```
@@ -547,14 +549,14 @@ Because **NS Cloud Drive is free, open-source software (GPLv3)** (see [License &
 - **What IS sent (at most once every 24 hours, only when enabled):**
   1. `hash` — a 64-character SHA-256 hash of a randomly generated local install UUID (the raw UUID is never transmitted)
   2. `version` — the NS Cloud Drive version string (e.g., `2.2.12`)
-  3. `platform` — the OS family only (`windows`, `linux`, or `unknown`)
+  3. `platform` — the OS family only (`windows`, `linux`, `android`, `ios`, or `unknown`)
 - **What is NEVER collected or stored:**
   - No emails, names, usernames, machine hostnames, OS user IDs, or hardware serial numbers
   - No file names, folder names, file sizes, transfer contents, or cloud storage URLs
   - No OAuth tokens, cookies, API keys, credentials, or connected account identities
-  - No raw IP addresses in the database (only a day-rotated one-way SHA-256 bucket hash is used temporarily for abuse rate limiting)
+  - No raw IP addresses in the database (only a day-rotated one-way SHA-256 bucket hash is used temporarily for abuse rate limiting and automatic burst deduplication)
   - No third-party ad trackers, analytics SDKs, or behavioral profiling
-- **Endpoint & Backend:** Heartbeats post directly to our self-hosted aggregate endpoint (`https://api.naborajs.me/functions/v1/clouddrive-ping`), stored inside an isolated `clouddrive` Postgres schema with Row-Level Security enabled (`anon`/`authenticated` access blocked). The public stats endpoint (`clouddrive-stats`) exposes **only integer totals** for the README badges above (`opt-in installs`, `active users (30d)`, `active users (7d)`). Download totals come directly from GitHub's built-in Releases API.
+- **Endpoint & Backend:** Heartbeats post directly to our self-hosted aggregate endpoint (`https://api.naborajs.me/functions/v1/clouddrive-ping`), stored inside an isolated `clouddrive` Postgres schema with Row-Level Security enabled (`anon`/`authenticated` access blocked). The public stats endpoint (`clouddrive-stats`) exposes **only aggregate integer totals** for the README badges above (`binary downloads` excluding `.sha256` checksum files via hourly GitHub Releases snapshots, `active installs` with burst/test noise quarantined, `returning users` seen on 2+ distinct UTC days, and `active users (7d)`). CI environments (`CI`, `GITHUB_ACTIONS`, `TF_BUILD`) are automatically suppressed.
 - **How to Disable (Your Choice Anytime):**
   - Uncheck **Options → General → "Share anonymous usage count (install ID hash, app version, OS only)"**, **or**
   - Set `AnonymousTelemetry` to `false` in `settings.json`, **or**

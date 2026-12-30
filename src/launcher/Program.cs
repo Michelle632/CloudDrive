@@ -2043,7 +2043,7 @@ try {
 
         private static bool IsDisabledByEnv()
         {
-            string[] names = new[] { "NSCD_NO_TELEMETRY", "DO_NOT_TRACK" };
+            string[] names = new[] { "NSCD_NO_TELEMETRY", "DO_NOT_TRACK", "CI", "GITHUB_ACTIONS", "TF_BUILD" };
             foreach (string name in names)
             {
                 string val = Environment.GetEnvironmentVariable(name);
@@ -2116,7 +2116,10 @@ try {
         {
             if (IsDisabledByEnv() || !IsEnabledInSettings()) return;
 
-            string stateDir = Path.Combine(Program.GetLocalAppDataRoot(), "NSCloudDrive", "state");
+            string stateOverride = Environment.GetEnvironmentVariable("NS_CLOUD_DRIVE_STATE_DIR");
+            string stateDir = !string.IsNullOrWhiteSpace(stateOverride)
+                ? stateOverride
+                : Path.Combine(Program.GetLocalAppDataRoot(), "NSCloudDrive", "state");
             string statePath = Path.Combine(stateDir, "telemetry-state.json");
             var ser = new JavaScriptSerializer();
 
@@ -2208,15 +2211,27 @@ try {
                     { "InstallId", installId },
                     { "LastPingUtc", DateTime.UtcNow.ToString("o") }
                 };
-                string tmp = statePath + ".tmp";
+                string tmp = statePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
                 File.WriteAllText(tmp, ser.Serialize(nextState), new UTF8Encoding(false));
-                if (File.Exists(statePath))
+                try
                 {
-                    File.Replace(tmp, statePath, null);
+                    if (File.Exists(statePath))
+                    {
+                        File.Replace(tmp, statePath, null);
+                    }
+                    else
+                    {
+                        File.Move(tmp, statePath);
+                    }
                 }
-                else
+                catch
                 {
-                    File.Move(tmp, statePath);
+                    try
+                    {
+                        File.Copy(tmp, statePath, true);
+                        File.Delete(tmp);
+                    }
+                    catch { }
                 }
             }
             catch { }

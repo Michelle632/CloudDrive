@@ -16,6 +16,23 @@ export interface TelemetryPingResult {
   reason: 'ok' | 'disabled' | 'cooldown' | 'network_error' | 'rejected';
 }
 
+export function computeBinaryReleaseDownloads(
+  releases: Array<{ assets?: Array<{ name?: string; download_count?: number }> }>
+): number {
+  return releases.reduce(
+    (sum, rel) =>
+      sum +
+      (rel.assets ?? []).reduce((a, ast) => {
+        const name = (ast.name ?? '').toLowerCase();
+        if (name.endsWith('.sha256') || name.endsWith('.sha512') || name.endsWith('.sig')) {
+          return a;
+        }
+        return a + Number(ast.download_count || 0);
+      }, 0),
+    0
+  );
+}
+
 export async function buildTelemetryPayload(
   installId: string,
   version: string,
@@ -23,7 +40,7 @@ export async function buildTelemetryPayload(
 ): Promise<{ hash: string; version: string; platform: string }> {
   const cleanVer = /^[0-9A-Za-z._-]{1,24}$/.test(version.trim()) ? version.trim() : 'unknown';
   const rawPlat = (platformOverride ?? Platform.OS).toLowerCase();
-  // Match backend allowlist cleanly (windows | linux | unknown; backend also ready for android/ios if enabled)
+  // Backend natively supports windows | linux | android | ios | unknown.
   const plat = ['android', 'ios', 'windows', 'linux'].includes(rawPlat) ? rawPlat : 'unknown';
   const hash = (
     await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, `nscd-install:${installId.trim()}`)

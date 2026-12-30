@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { EncryptedVaultItem, VaultVerifier } from '../lib/vault';
 import { setSoundEffectsEnabled } from '../lib/sfx';
-import { sendAnonymousUsagePing } from '../lib/telemetry';
+import { computeBinaryReleaseDownloads, sendAnonymousUsagePing } from '../lib/telemetry';
 import { checkForAppUpdate, UpdateCheckResult } from '../lib/updateChecker';
 import {
   CachedReadyApk,
@@ -81,11 +81,15 @@ export interface MonitoredShareLink {
 
 export interface PublicAppStats {
   totalInstalls: number | null;
+  returningUsers: number | null;
+  active7d: number | null;
   active30d: number | null;
   desktopInstalls: number | null;
   mobileInstalls: number | null;
   windowsInstalls: number | null;
   linuxInstalls: number | null;
+  androidInstalls: number | null;
+  iosInstalls: number | null;
   githubDownloads: number | null;
 }
 
@@ -210,7 +214,7 @@ interface AppStateContextValue {
 const STORAGE_KEY = 'nscd_mobile_state_v3';
 const LEGACY_STORAGE_KEYS = ['nscd_mobile_state_v2', 'nscd_mobile_state_v1'];
 const STATS_URL = 'https://api.naborajs.me/functions/v1/clouddrive-stats';
-const GH_RELEASES_URL = 'https://api.github.com/repos/naborajs/CloudDrive/releases';
+const GH_RELEASES_URL = 'https://api.github.com/repos/naborajs/CloudDrive/releases?per_page=100';
 
 const AppStateContext = createContext<AppStateContextValue | null>(null);
 
@@ -258,11 +262,15 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [fileClipboard, setFileClipboard] = useState<FileClipboardItem | null>(null);
   const [publicStats, setPublicStats] = useState<PublicAppStats>({
     totalInstalls: null,
+    returningUsers: null,
+    active7d: null,
     active30d: null,
     desktopInstalls: null,
     mobileInstalls: null,
     windowsInstalls: null,
     linuxInstalls: null,
+    androidInstalls: null,
+    iosInstalls: null,
     githubDownloads: null,
   });
 
@@ -679,15 +687,17 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     ]).then(([statsRes, relRes]) => {
       const sData = statsRes.status === 'fulfilled' ? statsRes.value : null;
       const rData = relRes.status === 'fulfilled' ? relRes.value : null;
-      let dlCount: number | null = null;
-      if (Array.isArray(rData)) {
-        dlCount = rData.reduce(
-          (sum: number, rel: { assets?: Array<{ download_count?: number }> }) =>
-            sum + (rel.assets ?? []).reduce((a: number, ast) => a + Number(ast.download_count || 0), 0),
-          0
-        );
+      const serverBinaryDownloads =
+        typeof sData?.binary_downloads_total === 'number' && sData.binary_downloads_total > 0
+          ? sData.binary_downloads_total
+          : null;
+      let dlCount: number | null = serverBinaryDownloads;
+      if (dlCount === null && Array.isArray(rData)) {
+        dlCount = computeBinaryReleaseDownloads(rData);
       }
       const total = typeof sData?.total_installs === 'number' ? sData.total_installs : null;
+      const returning = typeof sData?.returning_installs === 'number' ? sData.returning_installs : null;
+      const act7 = typeof sData?.active_7d === 'number' ? sData.active_7d : null;
       const win = typeof sData?.windows_installs === 'number' ? sData.windows_installs : null;
       const lin = typeof sData?.linux_installs === 'number' ? sData.linux_installs : null;
       const androidNum = typeof sData?.android_installs === 'number' ? sData.android_installs : null;
@@ -698,7 +708,12 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
           : androidNum !== null || iosNum !== null
             ? (androidNum ?? 0) + (iosNum ?? 0)
             : null;
-      const desktop = win !== null || lin !== null ? Number(win || 0) + Number(lin || 0) : null;
+      const desktop =
+        typeof sData?.desktop_installs === 'number'
+          ? sData.desktop_installs
+          : win !== null || lin !== null
+            ? Number(win || 0) + Number(lin || 0)
+            : null;
       const mobile =
         mobExplicit !== null
           ? mobExplicit
@@ -707,11 +722,15 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
             : null;
       setPublicStats({
         totalInstalls: total,
+        returningUsers: returning,
+        active7d: act7,
         active30d: typeof sData?.active_30d === 'number' ? sData.active_30d : null,
         desktopInstalls: desktop,
         mobileInstalls: mobile,
         windowsInstalls: win,
         linuxInstalls: lin,
+        androidInstalls: androidNum,
+        iosInstalls: iosNum,
         githubDownloads: dlCount,
       });
     });

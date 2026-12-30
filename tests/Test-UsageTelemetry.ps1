@@ -22,10 +22,16 @@ $tmpDir = Join-Path ([System.IO.Path]::GetTempPath()) ('nscd_telemetry_test_' + 
 [void](New-Item -ItemType Directory -Path $tmpDir -Force)
 $prevNoTel = [Environment]::GetEnvironmentVariable('NSCD_NO_TELEMETRY')
 $prevDnt = [Environment]::GetEnvironmentVariable('DO_NOT_TRACK')
+$prevCi = [Environment]::GetEnvironmentVariable('CI')
+$prevGha = [Environment]::GetEnvironmentVariable('GITHUB_ACTIONS')
+$prevTf = [Environment]::GetEnvironmentVariable('TF_BUILD')
 
 try {
     [Environment]::SetEnvironmentVariable('NSCD_NO_TELEMETRY', $null)
     [Environment]::SetEnvironmentVariable('DO_NOT_TRACK', $null)
+    [Environment]::SetEnvironmentVariable('CI', $null)
+    [Environment]::SetEnvironmentVariable('GITHUB_ACTIONS', $null)
+    [Environment]::SetEnvironmentVariable('TF_BUILD', $null)
 
     # 1. Default setting present and enabled by default
     $defaults = Get-DefaultSettings
@@ -49,6 +55,20 @@ try {
     [Environment]::SetEnvironmentVariable('DO_NOT_TRACK', '1')
     Assert-True (-not (Test-UsageTelemetryEnabled -Settings @{ AnonymousTelemetry = $true })) 'DO_NOT_TRACK=1 overrides enabled setting'
     [Environment]::SetEnvironmentVariable('DO_NOT_TRACK', $null)
+
+    # 4b. Opt-out via CI environment markers
+    [Environment]::SetEnvironmentVariable('CI', 'true')
+    Assert-True (-not (Test-UsageTelemetryEnabled -Settings @{ AnonymousTelemetry = $true })) 'CI=true suppresses telemetry'
+    [Environment]::SetEnvironmentVariable('CI', $null)
+
+    [Environment]::SetEnvironmentVariable('GITHUB_ACTIONS', 'true')
+    Assert-True (-not (Test-UsageTelemetryEnabled -Settings @{ AnonymousTelemetry = $true })) 'GITHUB_ACTIONS=true suppresses telemetry'
+    [Environment]::SetEnvironmentVariable('GITHUB_ACTIONS', $null)
+
+    # 4c. Android/iOS platforms allowed natively & default version not stale 2.2.3
+    $androidPayload = New-UsageTelemetryPayload -InstallId '11111111-2222-3333-4444-555555555555' -Version '2.2.12' -Platform 'android'
+    Assert-True ($androidPayload.platform -eq 'android') 'Android platform preserved natively'
+    Assert-True ((Get-UsageTelemetryDefaultVersion) -ne '2.2.3') 'Default version is no longer hardcoded stale 2.2.3'
 
     # 5. Payload allowlist & raw UUID never sent
     $fakeId = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'
@@ -100,6 +120,7 @@ try {
     $launcherSrc = Get-Content -LiteralPath (Join-Path $repoRoot 'src\launcher\Program.cs') -Raw
     Assert-True ($launcherSrc -match 'class UsageTelemetryClient') 'Program.cs contains pure-C# UsageTelemetryClient'
     Assert-True ($launcherSrc -match 'api\.naborajs\.me/functions/v1/clouddrive-ping') 'Program.cs targets canonical VPS Supabase endpoint'
+    Assert-True ($launcherSrc -match 'GITHUB_ACTIONS' -and $launcherSrc -match '"CI"') 'Program.cs suppresses telemetry in CI environments'
 
     $bytes = [System.IO.File]::ReadAllBytes((Join-Path $repoRoot 'src\NSCloudDrive.ps1'))
     $nonAscii = @($bytes | Where-Object { $_ -gt 127 }).Count
@@ -109,6 +130,9 @@ try {
 } finally {
     [Environment]::SetEnvironmentVariable('NSCD_NO_TELEMETRY', $prevNoTel)
     [Environment]::SetEnvironmentVariable('DO_NOT_TRACK', $prevDnt)
+    [Environment]::SetEnvironmentVariable('CI', $prevCi)
+    [Environment]::SetEnvironmentVariable('GITHUB_ACTIONS', $prevGha)
+    [Environment]::SetEnvironmentVariable('TF_BUILD', $prevTf)
     if (Test-Path -LiteralPath $tmpDir) {
         Remove-Item -LiteralPath $tmpDir -Recurse -Force -ErrorAction SilentlyContinue
     }

@@ -1175,8 +1175,11 @@ function Start-CliDaemon {
     [System.IO.File]::WriteAllText($pidFile, [System.Diagnostics.Process]::GetCurrentProcess().Id.ToString())
 
     # Optional privacy-first anonymous heartbeat (opt-out via AnonymousTelemetry=false,
-    # NSCD_NO_TELEMETRY=1, or DO_NOT_TRACK=1; at most once per 24h; zero PII).
-    try { $null = Invoke-UsageTelemetryPing } catch { }
+    # NSCD_NO_TELEMETRY=1, DO_NOT_TRACK=1, or CI envs; at most once per 24h; zero PII).
+    try {
+        $cliVer = if (Get-Command 'Get-NSCloudDriveCurrentVersion' -ErrorAction SilentlyContinue) { [string](Get-NSCloudDriveCurrentVersion) } else { '' }
+        $null = Invoke-UsageTelemetryPing -Version $cliVer
+    } catch { }
     try {
         $upd = Invoke-ReleaseUpdateCheck
         if ($upd -and $upd.UpdateAvailable -and $upd.LatestVersion) {
@@ -1197,7 +1200,8 @@ function Start-CliDaemon {
                 }
                 if ($cycle % 17280 -eq 0) {
                     # Check once every 24h (17280 * 5s) whether anonymous ping or update check is due
-                    $null = Invoke-UsageTelemetryPing
+                    $cliVer = if (Get-Command 'Get-NSCloudDriveCurrentVersion' -ErrorAction SilentlyContinue) { [string](Get-NSCloudDriveCurrentVersion) } else { '' }
+                    $null = Invoke-UsageTelemetryPing -Version $cliVer
                     $null = Invoke-ReleaseUpdateCheck
                 }
             } catch { }
